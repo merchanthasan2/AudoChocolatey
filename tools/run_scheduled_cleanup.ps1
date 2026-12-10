@@ -1,6 +1,9 @@
-# Invokes DeskVerve / QuantumUpdater scheduled cleanup (no UI).
+# Invokes PatchMate / DeskVerve / QuantumUpdater scheduled cleanup (no UI).
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $PSScriptRoot '..\DeskVerve.exe'
+$exe = Join-Path $PSScriptRoot '..\PatchMate.exe'
+if (-not (Test-Path -LiteralPath $exe)) {
+  $exe = Join-Path $PSScriptRoot '..\DeskVerve.exe'
+}
 if (-not (Test-Path -LiteralPath $exe)) {
   $exe = Join-Path $PSScriptRoot '..\QuantumUpdater.exe'
 }

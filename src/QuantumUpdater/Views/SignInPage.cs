@@ -27,10 +27,10 @@ public sealed class SignInPage : StackPanel
         var logo = BrandAssets.Emblem(64);
         logo.HorizontalAlignment = HorizontalAlignment.Left;
         logo.Margin = new Thickness(0, 0, 0, 8);
-        AutomationProperties.SetName(logo, "DeskVerve");
+        AutomationProperties.SetName(logo, "PatchMate");
         Children.Add(logo);
-        Children.Add(Chrome.PageTitle("Sign in to DeskVerve"));
-        Children.Add(Chrome.Line("Sign in is optional. DeskVerve works without an account."));
+        Children.Add(Chrome.PageTitle("Sign in to PatchMate"));
+        Children.Add(Chrome.Line("Sign in is optional. PatchMate works without an account."));
         _email = new TextBox
         {
             PlaceholderText = "Email",

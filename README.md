@@ -1,8 +1,8 @@
-# DeskVerve
+# PatchMate
 
-<img src="brand/desk-verve-lockup-white.png" alt="DeskVerve" width="320">
+<img src="brand/patchmate-emblem.png" alt="PatchMate P with Green Parrot logo" width="160">
 
-DeskVerve for Windows is a C# WinUI 3 app by [Quantum Step](https://quantumstep.in) for updating and installing software with winget. The current app requires administrator approval at every launch and opens at **Sign in**. Accounts and the account service are local to this PC.
+PatchMate for Windows is a C# WinUI 3 app by [Quantum Step](https://quantumstep.in) for updating, installing, and uninstalling software across WinGet, Microsoft Store, Scoop, and Chocolatey, plus disk cleanup and CPU-Z style hardware info. The current app requires administrator approval at every launch. Accounts and the local account service run locally on this PC.
 
 ## Source and local programs
 
@@ -28,4 +28,4 @@ An existing self-contained portable package is at `dist/QuantumUpdater-Windows-3
 
 Legacy technical names—including `QuantumUpdater.exe`, project paths, package names, `%LOCALAPPDATA%\QuantumUpdater`, `/quantumupdater/admin`, and `QuantumStep.QuantumUpdater`—remain unchanged for compatibility until the packaging migration.
 
-Mac work is a later, separate branch and product: **DeskVerve for Mac** on `channel/macos`. It is not part of this Windows build.
+Mac work is a later, separate branch and product on `channel/macos`. It is not part of this Windows build.

@@ -101,14 +101,14 @@ public sealed class SystemTrayHost : IDisposable
             {
                 int err = Marshal.GetLastWin32Error();
                 UnregisterClassW(_className, _hInstance);
-                throw new Win32Exception(err, "CreateWindowExW failed for DeskVerve tray window.");
+                throw new Win32Exception(err, "CreateWindowExW failed for PatchMate tray window.");
             }
 
             var nid = CreateBaseNotifyData();
             nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
             nid.uCallbackMessage = WM_TRAYICON;
             nid.hIcon = _hIcon;
-            nid.szTip = "DeskVerve";
+            nid.szTip = "PatchMate";
 
             _iconAdded = Shell_NotifyIconW(NIM_ADD, ref nid);
         }
@@ -166,7 +166,7 @@ public sealed class SystemTrayHost : IDisposable
 
             var nid = CreateBaseNotifyData();
             nid.uFlags = NIF_INFO;
-            nid.szInfoTitle = Truncate(title ?? "DeskVerve", 63);
+            nid.szInfoTitle = Truncate(title ?? "PatchMate", 63);
             nid.szInfo = Truncate(message, 255);
             nid.dwInfoFlags = isError ? NIIF_ERROR : NIIF_INFO;
             Shell_NotifyIconW(NIM_MODIFY, ref nid);
@@ -177,9 +177,9 @@ public sealed class SystemTrayHost : IDisposable
     {
         return count switch
         {
-            <= 0 => "DeskVerve",
-            1 => "DeskVerve \u2014 1 update available",
-            _ => $"DeskVerve \u2014 {count} updates available",
+            <= 0 => "PatchMate",
+            1 => "PatchMate \u2014 1 update available",
+            _ => $"PatchMate \u2014 {count} updates available",
         };
     }
 
@@ -270,7 +270,7 @@ public sealed class SystemTrayHost : IDisposable
 
         try
         {
-            AppendMenuW(menu, MF_STRING, new UIntPtr(CmdOpen), "Open DeskVerve");
+            AppendMenuW(menu, MF_STRING, new UIntPtr(CmdOpen), "Open PatchMate");
             AppendMenuW(menu, MF_STRING, new UIntPtr(CmdCheckNow), "Check for updates now");
             if (pendingCount > 0)
             {
@@ -278,7 +278,7 @@ public sealed class SystemTrayHost : IDisposable
             }
 
             AppendMenuW(menu, MF_SEPARATOR, UIntPtr.Zero, null);
-            AppendMenuW(menu, MF_STRING, new UIntPtr(CmdExit), "Exit DeskVerve");
+            AppendMenuW(menu, MF_STRING, new UIntPtr(CmdExit), "Exit PatchMate");
 
             if (!GetCursorPos(out var pt))
             {
@@ -320,8 +320,8 @@ public sealed class SystemTrayHost : IDisposable
 
         string[] candidates =
         [
-            Path.Combine(AppContext.BaseDirectory, "Assets", "Brand", "desk-verve-icon.ico"),
-            Path.Combine(AppContext.BaseDirectory, "brand", "desk-verve-icon.ico"),
+            Path.Combine(AppContext.BaseDirectory, "Assets", "Brand", "patchmate-icon.ico"),
+            Path.Combine(AppContext.BaseDirectory, "brand", "patchmate-icon.ico"),
         ];
 
         foreach (var path in candidates)

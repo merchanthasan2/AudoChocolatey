@@ -99,7 +99,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     {
         var scheduler = new StubTaskScheduler { Enabled = false };
         var paths = new StubPathChecker { UnderProgramFiles = true };
-        var exe = @"C:\Program Files\Quantum Step\DeskVerve\DeskVerve.exe";
+        var exe = @"C:\Program Files\Quantum Step\PatchMate\PatchMate.exe";
         paths.Files.Add(exe);
 
         var service = new StartWithWindowsService(scheduler, paths);
@@ -120,7 +120,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     {
         var scheduler = new StubTaskScheduler { Enabled = false };
         var paths = new StubPathChecker { UnderProgramFiles = true };
-        var exe = @"C:\Program Files\Quantum Step\DeskVerve\DeskVerve.exe";
+        var exe = @"C:\Program Files\Quantum Step\PatchMate\PatchMate.exe";
         paths.Files.Add(exe);
 
         var service = new StartWithWindowsService(scheduler, paths);
@@ -144,7 +144,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     {
         var scheduler = new StubTaskScheduler { Enabled = false };
         var paths = new StubPathChecker { UnderProgramFiles = false };
-        var exe = @"D:\Portable\DeskVerve.exe";
+        var exe = @"D:\Portable\PatchMate.exe";
         paths.Files.Add(exe);
 
         var service = new StartWithWindowsService(scheduler, paths);
@@ -160,15 +160,16 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     // ---- UpdateService security & payload validation tests ----
 
     [Theory]
-    [InlineData("https://github.com/merchanthasan2/AudoChocolatey/releases/download/v3.1.0/DeskVerve-Windows.zip", true)]
+    [InlineData("https://github.com/merchanthasan2/AudoChocolatey/releases/download/v3.2.0/PatchMate-Windows.zip", true)]
+    [InlineData("https://github.com/merchanthasan2/PatchMate/releases/download/v3.2.0/PatchMate-Windows.zip", true)]
     [InlineData("https://github.com/merchanthasan2/DeskVerve/releases/download/v3.1.0/DeskVerve-Windows.zip", true)]
-    [InlineData("https://objects.githubusercontent.com/github-production-release-asset-2e65be/123/DeskVerve-Windows.zip", true)]
-    [InlineData("https://release-assets.githubusercontent.com/github-production-release-asset/456/DeskVerve-Windows.zip", true)]
-    [InlineData("http://github.com/merchanthasan2/AudoChocolatey/releases/download/v3.1.0/DeskVerve-Windows.zip", false)]
-    [InlineData("https://evil.example.com/DeskVerve-Windows.zip", false)]
-    [InlineData("https://github.com/otheruser/otherrepo/releases/download/v1.0/DeskVerve-Windows.zip", false)]
-    [InlineData("https://user@github.com/merchanthasan2/AudoChocolatey/releases/download/v3.1/x.zip", false)]
-    [InlineData("https://127.0.0.1/DeskVerve-Windows.zip", false)]
+    [InlineData("https://objects.githubusercontent.com/github-production-release-asset-2e65be/123/PatchMate-Windows.zip", true)]
+    [InlineData("https://release-assets.githubusercontent.com/github-production-release-asset/456/PatchMate-Windows.zip", true)]
+    [InlineData("http://github.com/merchanthasan2/AudoChocolatey/releases/download/v3.2.0/PatchMate-Windows.zip", false)]
+    [InlineData("https://evil.example.com/PatchMate-Windows.zip", false)]
+    [InlineData("https://github.com/otheruser/otherrepo/releases/download/v1.0/PatchMate-Windows.zip", false)]
+    [InlineData("https://user@github.com/merchanthasan2/AudoChocolatey/releases/download/v3.2/x.zip", false)]
+    [InlineData("https://127.0.0.1/PatchMate-Windows.zip", false)]
     [InlineData("https://github.com/merchanthasan2/AudoChocolatey/releases/download/../../evil.zip", false)]
     public void UpdateService_IsOfficialReleaseAssetUrl_EnforcesAllowlist(string url, bool expected)
     {
@@ -181,7 +182,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
         var dest = Path.Combine(_tempDir, "extract");
         Directory.CreateDirectory(dest);
 
-        Assert.True(UpdateService.TryResolveSafeExtractPath(dest, "DeskVerve/DeskVerve.exe", out var safe));
+        Assert.True(UpdateService.TryResolveSafeExtractPath(dest, "PatchMate/PatchMate.exe", out var safe));
         Assert.StartsWith(Path.GetFullPath(dest), safe, StringComparison.OrdinalIgnoreCase);
 
         Assert.False(UpdateService.TryResolveSafeExtractPath(dest, "../outside.dll", out _));
@@ -193,9 +194,9 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     public void UpdateService_FindUpdatePayloadDirectory_FindsRootOrSingleNestedFolderWithValidPeHeader()
     {
         var root = Path.Combine(_tempDir, "payload-nested");
-        var nested = Path.Combine(root, "DeskVerve-Windows");
+        var nested = Path.Combine(root, "PatchMate-Windows");
         Directory.CreateDirectory(nested);
-        var exePath = Path.Combine(nested, "DeskVerve.exe");
+        var exePath = Path.Combine(nested, "PatchMate.exe");
 
         var peBytes = new byte[2048];
         peBytes[0] = 0x4D;
@@ -211,7 +212,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     {
         var root = Path.Combine(_tempDir, "payload-bad");
         Directory.CreateDirectory(root);
-        File.WriteAllBytes(Path.Combine(root, "DeskVerve.exe"), new byte[100]);
+        File.WriteAllBytes(Path.Combine(root, "PatchMate.exe"), new byte[100]);
 
         Assert.Null(UpdateService.FindUpdatePayloadDirectory(root));
     }
@@ -219,7 +220,7 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
     [Fact]
     public void UpdateService_ContainsShellMetacharacters_RejectsUnsafeStrings()
     {
-        Assert.False(UpdateService.ContainsShellMetacharacters(@"C:\Program Files\Quantum Step\DeskVerve"));
+        Assert.False(UpdateService.ContainsShellMetacharacters(@"C:\Program Files\Quantum Step\PatchMate"));
         Assert.True(UpdateService.ContainsShellMetacharacters(@"C:\Temp\bad&calc"));
         Assert.True(UpdateService.ContainsShellMetacharacters(@"C:\Temp\bad""quote"));
         Assert.True(UpdateService.ContainsShellMetacharacters(@"C:\Temp\bad%VAR%"));
@@ -231,12 +232,12 @@ public class AgreementStartupAndSelfUpdateTests : IDisposable
         var cmd = UpdateService.BuildSwapBatchScript(
             4242,
             @"C:\Staging\payload",
-            @"C:\Program Files\DeskVerve",
-            "DeskVerve.exe",
+            @"C:\Program Files\PatchMate",
+            "PatchMate.exe",
             @"C:\Staging");
 
         Assert.Contains("PID eq 4242", cmd);
-        Assert.Contains("robocopy \"C:\\Staging\\payload\" \"C:\\Program Files\\DeskVerve\"", cmd);
-        Assert.Contains("start \"\" \"C:\\Program Files\\DeskVerve\\DeskVerve.exe\"", cmd);
+        Assert.Contains("robocopy \"C:\\Staging\\payload\" \"C:\\Program Files\\PatchMate\"", cmd);
+        Assert.Contains("start \"\" \"C:\\Program Files\\PatchMate\\PatchMate.exe\"", cmd);
     }
 }

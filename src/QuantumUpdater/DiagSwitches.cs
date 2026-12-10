@@ -4,8 +4,12 @@ namespace QuantumUpdater;
 // Remove with task 46.7.85 when the start crash is fixed.
 internal static class DiagSwitches
 {
-    private const string VariableName = "DESKVERVE_DIAG";
-    private static readonly string RawText = Environment.GetEnvironmentVariable(VariableName) ?? string.Empty;
+    private const string VariableName = "PATCHMATE_DIAG";
+    private const string LegacyVariableName = "DESKVERVE_DIAG";
+    private static readonly string RawText =
+        Environment.GetEnvironmentVariable(VariableName)
+        ?? Environment.GetEnvironmentVariable(LegacyVariableName)
+        ?? string.Empty;
     private static readonly HashSet<string> Names = Parse(RawText);
 
     /// <summary>The text of the variable as it was set. Empty when not set.</summary>

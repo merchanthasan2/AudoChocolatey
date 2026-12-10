@@ -98,13 +98,13 @@ public class App : Application, IXamlMetadataProvider
                 if (count > 0 && !settings.AutoUpdateEnabled)
                 {
                     var message = count == 1 ? "1 app update available" : $"{count} app updates available";
-                    _tray?.ShowBalloon("DeskVerve Updates", message);
+                    _tray?.ShowBalloon("PatchMate Updates", message);
                 }
             });
 
             _scheduler.AutoUpdateProgress += (completed, total, currentName) => _dispatcher.TryEnqueue(() =>
             {
-                _tray?.ShowBalloon("DeskVerve Updates", $"Updating {completed}/{total}: {currentName}");
+                _tray?.ShowBalloon("PatchMate Updates", $"Updating {completed}/{total}: {currentName}");
             });
 
             _scheduler.AutoUpdateCompleted += (succeeded, failed) => _dispatcher.TryEnqueue(() =>
@@ -116,7 +116,7 @@ public class App : Application, IXamlMetadataProvider
                     var msg = failed == 0
                         ? $"Updated {succeeded}/{total} apps"
                         : $"Updated {succeeded}/{total} apps ({failed} failed)";
-                    _tray?.ShowBalloon("DeskVerve Updates", msg, isError: failed > 0);
+                    _tray?.ShowBalloon("PatchMate Updates", msg, isError: failed > 0);
                 }
             });
 

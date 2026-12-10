@@ -62,7 +62,7 @@ public sealed class NetSpeedBossPage : UserControl
 
     private readonly TextBlock _selfUpdateStatus;
     private readonly Button _selfUpdateApplyBtn;
-    private UpdateCheckResult? _deskVerveUpdateCheck;
+    private UpdateCheckResult? _patchMateUpdateCheck;
 
     private string _latestTagVersion = "1.4.1";
     private string _setupDownloadUrl = LatestSetupUrl;
@@ -93,7 +93,7 @@ public sealed class NetSpeedBossPage : UserControl
 
         var titleStack = new StackPanel { Spacing = 4 };
         titleStack.Children.Add(Chrome.PageTitle("NetSpeed Boss & Our Products"));
-        titleStack.Children.Add(Chrome.Line("Apps engineered by Quantum Step — check live store availability and install directly from DeskVerve."));
+        titleStack.Children.Add(Chrome.Line("Apps engineered by Quantum Step — check live store availability and install directly from PatchMate."));
         Grid.SetColumn(titleStack, 0);
         head.Children.Add(titleStack);
 
@@ -275,7 +275,7 @@ public sealed class NetSpeedBossPage : UserControl
             storeGrid, 1, 0,
             "Scoop (Official Quantum Step Bucket)",
             $"scoop install {ScoopId}",
-            "Installs from github.com/merchanthasan2/scoop-bucket right inside DeskVerve.",
+            "Installs from github.com/merchanthasan2/scoop-bucket right inside PatchMate.",
             "Install via Scoop",
             () => InstallStoreItem(_scoopLiveItem, new MarketplaceItem(
                 ScoopId, "NetSpeed Boss", "Quantum Step", _latestTagVersion, "Scoop · netspeedboss",
@@ -297,7 +297,7 @@ public sealed class NetSpeedBossPage : UserControl
             "Package page",
             async _ => await OpenExternalAsync("https://community.chocolatey.org/packages/netspeedboss").ConfigureAwait(true));
 
-        // Direct GitHub Release card spanning row 2 — installs Setup.exe directly inside DeskVerve!
+        // Direct GitHub Release card spanning row 2 — installs Setup.exe directly inside PatchMate!
         var releaseStack = new StackPanel { Spacing = 8 };
         releaseStack.Children.Add(new TextBlock
         {
@@ -308,7 +308,7 @@ public sealed class NetSpeedBossPage : UserControl
             Foreground = Theme.Text,
         });
         releaseStack.Children.Add(Chrome.Line(
-            "Download and run the official NetSpeedBoss-Setup.exe silently inside DeskVerve, or open Portable ZIP releases in your browser.",
+            "Download and run the official NetSpeedBoss-Setup.exe silently inside PatchMate, or open Portable ZIP releases in your browser.",
             Theme.Muted));
 
         var relBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -361,7 +361,7 @@ public sealed class NetSpeedBossPage : UserControl
         var dvInfo = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
         dvInfo.Children.Add(new TextBlock
         {
-            Text = $"DeskVerve · v{AppVersion.Label}",
+            Text = $"PatchMate · v{AppVersion.Label}",
             FontFamily = Chrome.Font,
             FontSize = 16,
             FontWeight = FontWeights.SemiBold,
@@ -370,7 +370,7 @@ public sealed class NetSpeedBossPage : UserControl
         dvInfo.Children.Add(Chrome.Line(
             "Windows software updater, multi-store app installer (WinGet, Microsoft Store, Scoop, Chocolatey), and disk maintenance suite by Quantum Step.",
             Theme.Muted));
-        _selfUpdateStatus = Chrome.Caption("You are running DeskVerve on this PC.");
+        _selfUpdateStatus = Chrome.Caption("You are running PatchMate on this PC.");
         dvInfo.Children.Add(_selfUpdateStatus);
         Grid.SetColumn(dvInfo, 1);
         dvCardGrid.Children.Add(dvInfo);
@@ -378,11 +378,11 @@ public sealed class NetSpeedBossPage : UserControl
         var dvRight = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         var dvBtnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var checkSelfBtn = Chrome.SecondaryButton("Check self-update");
-        checkSelfBtn.Click += async (_, _) => await CheckDeskVerveSelfUpdateAsync().ConfigureAwait(true);
+        checkSelfBtn.Click += async (_, _) => await CheckPatchMateSelfUpdateAsync().ConfigureAwait(true);
 
-        _selfUpdateApplyBtn = Chrome.Action("Update DeskVerve");
+        _selfUpdateApplyBtn = Chrome.Action("Update PatchMate");
         _selfUpdateApplyBtn.Visibility = Visibility.Collapsed;
-        _selfUpdateApplyBtn.Click += (_, _) => QueueDeskVerveSelfUpdate();
+        _selfUpdateApplyBtn.Click += (_, _) => QueuePatchMateSelfUpdate();
 
         var qsLinkBtn = Chrome.GhostButton("quantumstep.in");
         qsLinkBtn.Click += async (_, _) => await OpenExternalAsync(QuantumStepUrl).ConfigureAwait(true);
@@ -556,7 +556,7 @@ public sealed class NetSpeedBossPage : UserControl
                 _statusPillText.Text = hasNewer ? $"Installed ({installedVer}) · Update v{_latestTagVersion} available" : $"Installed · v{NormalizeDisplayVersion(installedVer) ?? _latestTagVersion}";
                 _statusPillText.Foreground = hasNewer ? Theme.AccentText : Theme.HealthyText;
                 _statusPill.Background = hasNewer ? Theme.AccentChip : Theme.OkChip;
-                _autoInstallBtn.Content = hasNewer ? $"Update to v{_latestTagVersion} in DeskVerve" : $"Reinstall v{_latestTagVersion} in DeskVerve";
+                _autoInstallBtn.Content = hasNewer ? $"Update to v{_latestTagVersion} in PatchMate" : $"Reinstall v{_latestTagVersion} in PatchMate";
             }
             else
             {
@@ -603,7 +603,7 @@ public sealed class NetSpeedBossPage : UserControl
             return;
         }
 
-        // Fall back to direct verified GitHub Setup installer inside DeskVerve
+        // Fall back to direct verified GitHub Setup installer inside PatchMate
         EnqueueDirectSetupInstall();
     }
 
@@ -883,17 +883,17 @@ public sealed class NetSpeedBossPage : UserControl
         return null;
     }
 
-    private async Task CheckDeskVerveSelfUpdateAsync()
+    private async Task CheckPatchMateSelfUpdateAsync()
     {
-        _selfUpdateStatus.Text = "Checking GitHub Releases for DeskVerve updates…";
+        _selfUpdateStatus.Text = "Checking GitHub Releases for PatchMate updates…";
         _selfUpdateApplyBtn.Visibility = Visibility.Collapsed;
         try
         {
             var status = await _services.Update.CheckAsync(CancellationToken.None).ConfigureAwait(true);
-            _deskVerveUpdateCheck = status;
+            _patchMateUpdateCheck = status;
             if (status.HasUpdate)
             {
-                _selfUpdateStatus.Text = $"DeskVerve {status.LatestTag} is available (currently v{AppVersion.Label}).";
+                _selfUpdateStatus.Text = $"PatchMate {status.LatestTag} is available (currently v{AppVersion.Label}).";
                 if (!string.IsNullOrWhiteSpace(status.ZipUrl))
                 {
                     _selfUpdateApplyBtn.Content = $"Update to {status.LatestTag}";
@@ -907,20 +907,20 @@ public sealed class NetSpeedBossPage : UserControl
         }
         catch
         {
-            _selfUpdateStatus.Text = $"DeskVerve v{AppVersion.Label} · could not reach GitHub Releases.";
+            _selfUpdateStatus.Text = $"PatchMate v{AppVersion.Label} · could not reach GitHub Releases.";
         }
     }
 
-    private void QueueDeskVerveSelfUpdate()
+    private void QueuePatchMateSelfUpdate()
     {
-        var snapshot = _deskVerveUpdateCheck;
+        var snapshot = _patchMateUpdateCheck;
         _selfUpdateApplyBtn.IsEnabled = false;
-        _selfUpdateStatus.Text = "Queued DeskVerve self-update in the activity bar below…";
+        _selfUpdateStatus.Text = "Queued PatchMate self-update in the activity bar below…";
 
         _services.Queue.Enqueue(
-            "deskverve-self-update",
+            "patchmate-self-update",
             ActionKind.Update,
-            $"DeskVerve {snapshot?.LatestTag ?? "Update"}",
+            $"PatchMate {snapshot?.LatestTag ?? "Update"}",
             async (progress, ct) =>
             {
                 var result = await _services.Update.ApplyUpdateAsync(
@@ -1075,7 +1075,7 @@ public sealed class NetSpeedBossPage : UserControl
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
         };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"DeskVerve/{AppVersion.Label}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"PatchMate/{AppVersion.Label}");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -1089,7 +1089,7 @@ public sealed class NetSpeedBossPage : UserControl
             AutomaticDecompression = DecompressionMethods.None,
         };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"DeskVerve/{AppVersion.Label}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"PatchMate/{AppVersion.Label}");
         return client;
     }
 }

@@ -238,7 +238,7 @@ public sealed class PortalHandler
         // Admin forms are posted only from this site.
         if (!SameOrigin(request))
         {
-            return Html(403, AdminPages.Page("<h1>DeskVerve admin</h1><p>That request came from another site.</p>"));
+            return Html(403, AdminPages.Page("<h1>PatchMate admin</h1><p>That request came from another site.</p>"));
         }
 
         if (path == AdminPath + "/logout")
@@ -444,7 +444,7 @@ public sealed class PortalHandler
 internal static class AdminPages
 {
     public static string Login(string? message) => Page($"""
-        <h1>DeskVerve admin</h1>
+        <h1>PatchMate admin</h1>
         <p>{Encode(message ?? "Sign in with the owner account.")}</p>
         <form method="post" action="{PortalHandler.AdminPath}/login">
           <label>Email <input name="email" type="email" required maxlength="120"></label>
@@ -458,13 +458,13 @@ internal static class AdminPages
         if (!open)
         {
             return Page($"""
-                <h1>DeskVerve admin</h1>
+                <h1>PatchMate admin</h1>
                 <p>{Encode(message ?? PortalHandler.SetupClosed)}</p>
                 """);
         }
 
         return Page($"""
-            <h1>DeskVerve admin</h1>
+            <h1>PatchMate admin</h1>
             <p>{Encode(message ?? "No owner account yet. Enter the setup code shown in the account service window.")}</p>
             <form method="post" action="{PortalHandler.AdminPath}/setup">
               <label>Setup code <input name="setupCode" required autocomplete="off" maxlength="64"></label>
@@ -492,7 +492,7 @@ internal static class AdminPages
         var systems = installs.Select(item => $"<li>{Encode(EmailOf(users, item.UserId))} · {Encode(item.Summary)}</li>");
 
         return Page($"""
-            <h1>DeskVerve admin</h1>
+            <h1>PatchMate admin</h1>
             <form method="post" action="{PortalHandler.AdminPath}/logout"><button type="submit">Sign out</button></form>
             <section><h2>Counts</h2><p>Installs {installs.Count}. Signed in now {active}. Accounts {users.Count(item => item.Role == "user")}.</p><ul>{string.Join("", byDay)}</ul></section>
             <section><h2>Updates</h2><ul>{string.Join("", updates)}</ul></section>
@@ -503,7 +503,7 @@ internal static class AdminPages
 
     public static string Page(string body) => $$"""
         <!doctype html>
-        <html><head><meta charset="utf-8"><title>DeskVerve admin</title>
+        <html><head><meta charset="utf-8"><title>PatchMate admin</title>
         <style>
           body { margin: 32px auto; max-width: 900px; padding: 0 20px; background: #faf6f0; color: #1c1814; font: 15px/1.55 "Segoe UI Variable", "Segoe UI", sans-serif; }
           .brand-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e4dccf; }
@@ -519,12 +519,14 @@ internal static class AdminPages
         </style></head><body>
         <header class="brand-bar">
           <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <rect width="64" height="64" rx="14" fill="#1E3A8A"/>
-            <path d="M18 20L32 46L46 20" stroke="#FAF6F0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="46" cy="44" r="5" fill="#E06A1A"/>
+            <rect width="64" height="64" rx="14" fill="#FAF6F0" stroke="#D5CAB8" stroke-width="2"/>
+            <path d="M18 50V14H35C44 14 49 19 49 27C49 35 44 40 35 40H26V50H18Z" fill="#E06A1A"/>
+            <circle cx="33" cy="27" r="9" fill="#15803D"/>
+            <path d="M40 24L47 26L40 29Z" fill="#D97706"/>
+            <circle cx="35" cy="24" r="1.8" fill="#FAF6F0"/>
           </svg>
           <div class="brand-meta">
-            <span class="brand-name">DeskVerve</span>
+            <span class="brand-name">PatchMate</span>
             <span class="brand-sub">Quantum Step · Local Account &amp; Update Portal</span>
           </div>
         </header>

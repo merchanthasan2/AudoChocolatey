@@ -117,7 +117,7 @@ public class RunOutcomeTests
             Profile);
 
         Assert.False(result.Success);
-        Assert.Equal("DeskVerve could not stop the installer. The next action starts when it ends.", result.Message);
+        Assert.Equal("PatchMate could not stop the installer. The next action starts when it ends.", result.Message);
         Assert.Same(running, result.StillRunning);
     }
 
@@ -141,7 +141,7 @@ public class RunOutcomeTests
             Profile);
 
         Assert.False(result.Success);
-        Assert.Equal("DeskVerve could not stop the installer. The next action starts when it ends.", result.Message);
+        Assert.Equal("PatchMate could not stop the installer. The next action starts when it ends.", result.Message);
         Assert.Same(running, result.StillRunning);
     }
 

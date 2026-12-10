@@ -111,7 +111,7 @@ public sealed class PartsGalleryPage : UserControl
         {
             await ConfirmDialog.ShowAsync(XamlRoot, new ConfirmRequest(
                 "Update 3 apps?",
-                "DeskVerve updates these apps one at a time. You can keep using DeskVerve while they update.",
+                "PatchMate updates these apps one at a time. You can keep using PatchMate while they update.",
                 new[]
                 {
                     new ConfirmApp("Mozilla Firefox", "129.0"),
@@ -128,7 +128,7 @@ public sealed class PartsGalleryPage : UserControl
         {
             await ConfirmDialog.ShowAsync(XamlRoot, new ConfirmRequest(
                 "Remove Zoom?",
-                "DeskVerve removes this app quietly.",
+                "PatchMate removes this app quietly.",
                 null,
                 "Your documents, photos and other files stay on this PC.",
                 "Remove",

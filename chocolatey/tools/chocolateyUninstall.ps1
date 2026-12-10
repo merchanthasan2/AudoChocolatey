@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 
-$packageName = 'deskverve'
+$packageName = 'patchmate'
 $uninstalled = $false
 
-[array]$keys = Get-UninstallRegistryKey -SoftwareName 'DeskVerve*'
+[array]$keys = Get-UninstallRegistryKey -SoftwareName 'PatchMate*'
 if ($keys.Count -eq 1) {
   $keys | ForEach-Object {
     $file = $_.UninstallString -replace '^"|"$', ''
@@ -18,5 +18,5 @@ if ($keys.Count -eq 1) {
 }
 
 if (-not $uninstalled) {
-  Write-Warning "DeskVerve uninstaller registry entry was not found; skipping."
+  Write-Warning "PatchMate uninstaller registry entry was not found; skipping."
 }

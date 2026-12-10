@@ -48,7 +48,8 @@ public sealed record LeftoverFolderItem(string Path, string Name, long SizeBytes
 /// </summary>
 public sealed class CleanupService
 {
-    private const string BackupSubKey = @"Software\DeskVerve\StartupBackup";
+    private const string BackupSubKey = @"Software\PatchMate\StartupBackup";
+    private const string LegacyDeskVerveBackupSubKey = @"Software\DeskVerve\StartupBackup";
     private readonly DiskService _diskService;
     private readonly string _activityLogPath;
     private readonly object _lock = new();
@@ -75,7 +76,8 @@ public sealed class CleanupService
         ReadRegistryRun(Registry.LocalMachine, @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", "HKLM-32", "All Users (32-bit)", true, list);
 
         // 2. Disabled Backup Key (Undo store)
-        ReadRegistryRun(Registry.CurrentUser, BackupSubKey, "BACKUP", "Disabled in DeskVerve", false, list);
+        ReadRegistryRun(Registry.CurrentUser, BackupSubKey, "BACKUP", "Disabled in PatchMate", false, list);
+        ReadRegistryRun(Registry.CurrentUser, LegacyDeskVerveBackupSubKey, "BACKUP", "Disabled in DeskVerve", false, list);
 
         // 3. User Startup Folder
         ReadStartupFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "User Startup Folder", list);
@@ -91,22 +93,25 @@ public sealed class CleanupService
             if (enable)
             {
                 // Undo: Move from Backup to HKCU Run
-                using var backupKey = Registry.CurrentUser.OpenSubKey(BackupSubKey, writable: true);
-                if (backupKey is not null)
+                foreach (var keyPath in new[] { BackupSubKey, LegacyDeskVerveBackupSubKey })
                 {
-                    var cmd = backupKey.GetValue(item.Name) as string ?? item.Command;
-                    backupKey.DeleteValue(item.Name, throwOnMissingValue: false);
+                    using var backupKey = Registry.CurrentUser.OpenSubKey(keyPath, writable: true);
+                    if (backupKey is not null && backupKey.GetValue(item.Name) is not null)
+                    {
+                        var cmd = backupKey.GetValue(item.Name) as string ?? item.Command;
+                        backupKey.DeleteValue(item.Name, throwOnMissingValue: false);
 
-                    using var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-                    runKey.SetValue(item.Name, cmd, RegistryValueKind.String);
+                        using var runKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+                        runKey.SetValue(item.Name, cmd, RegistryValueKind.String);
 
-                    RecordActivity("Startup", item.Name, true, "Re-enabled startup application");
-                    return true;
+                        RecordActivity("Startup", item.Name, true, "Re-enabled startup application");
+                        return true;
+                    }
                 }
             }
             else
             {
-                // Turn off: Backup to DeskVerve\StartupBackup and delete from original key
+                // Turn off: Backup to PatchMate\StartupBackup and delete from original key
                 using var backupKey = Registry.CurrentUser.CreateSubKey(BackupSubKey);
                 backupKey.SetValue(item.Name, item.Command, RegistryValueKind.String);
 

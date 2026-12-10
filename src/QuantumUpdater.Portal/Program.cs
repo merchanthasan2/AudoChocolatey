@@ -1,14 +1,14 @@
 using System.Net;
 using QuantumUpdater.Portal;
 
-// DeskVerve account service. Listens on this PC only. The routes live in PortalHandler; this file copies
+// PatchMate account service. Listens on this PC only. The routes live in PortalHandler; this file copies
 // requests in and replies out.
 var store = new AccountStore(AccountStore.DefaultFolder);
 var handler = new PortalHandler(store);
 var listener = new HttpListener();
 listener.Prefixes.Add($"http://{PortalHandler.Authority}/");
 listener.Start();
-Console.WriteLine($"DeskVerve account service at http://{PortalHandler.Authority}{PortalHandler.AdminPath}");
+Console.WriteLine($"PatchMate account service at http://{PortalHandler.Authority}{PortalHandler.AdminPath}");
 
 // F5: the first owner needs this code. It is shown here only, never written to a file or a reply.
 var setupCode = store.SetupCode;

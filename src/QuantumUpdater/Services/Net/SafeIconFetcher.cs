@@ -240,7 +240,7 @@ public sealed class SafeIconFetcher : IDisposable
     {
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) };
         client.DefaultRequestHeaders.UserAgent.Clear();
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DeskVerve", "3.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PatchMate", "3.2"));
         return client;
     }
 

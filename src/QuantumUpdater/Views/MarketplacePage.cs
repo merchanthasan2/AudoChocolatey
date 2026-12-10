@@ -315,7 +315,7 @@ public sealed class MarketplacePage : Grid
         _homeBody.Children.Clear();
 
         var popular = _services.Catalog.GetPopularPicks();
-        AddShelf("Popular apps", "Picked by DeskVerve", popular, seeAllCategoryId: null);
+        AddShelf("Popular apps", "Picked by PatchMate", popular, seeAllCategoryId: null);
 
         foreach (var cat in _services.Catalog.Categories)
         {

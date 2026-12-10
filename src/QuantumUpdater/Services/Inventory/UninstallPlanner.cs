@@ -91,7 +91,7 @@ public static class UninstallPlanner
                 RunAsNormalUser: true,
                 CatalogId: app.CatalogId,
                 StoreFullName: null,
-                SummaryText: "DeskVerve removes this app quietly using Scoop.");
+                SummaryText: "PatchMate removes this app quietly using Scoop.");
         }
 
         if (app.Source == AppSource.Chocolatey && !string.IsNullOrWhiteSpace(app.CatalogId))
@@ -104,7 +104,7 @@ public static class UninstallPlanner
                 RunAsNormalUser: false,
                 CatalogId: app.CatalogId,
                 StoreFullName: null,
-                SummaryText: "DeskVerve removes this app quietly using Chocolatey.");
+                SummaryText: "PatchMate removes this app quietly using Chocolatey.");
         }
 
         // 1. Exact winget match
@@ -118,7 +118,7 @@ public static class UninstallPlanner
                 RunAsNormalUser: false,
                 CatalogId: app.CatalogId,
                 StoreFullName: null,
-                SummaryText: "DeskVerve removes this app quietly using the Microsoft catalog.");
+                SummaryText: "PatchMate removes this app quietly using the Microsoft catalog.");
         }
 
         return PlanNativeRoutes(app, env);
@@ -173,7 +173,7 @@ public static class UninstallPlanner
                 RunAsNormalUser: true,
                 CatalogId: null,
                 StoreFullName: app.StoreFullName,
-                SummaryText: "DeskVerve removes this Store app for your account.");
+                SummaryText: "PatchMate removes this Store app for your account.");
         }
 
         // 3. MSI product code
@@ -189,7 +189,7 @@ public static class UninstallPlanner
                 RunAsNormalUser: false,
                 CatalogId: null,
                 StoreFullName: null,
-                SummaryText: "DeskVerve runs Windows Installer to remove this app.");
+                SummaryText: "PatchMate runs Windows Installer to remove this app.");
         }
 
         // 4. Own uninstaller (QuietUninstallString first, then UninstallString)
@@ -268,7 +268,7 @@ public static class UninstallPlanner
             RunAsNormalUser: isUser,
             CatalogId: null,
             StoreFullName: null,
-            SummaryText: $"DeskVerve runs {(string.IsNullOrWhiteSpace(app.Publisher) ? "the app's" : app.Publisher + "'s")} own uninstaller. A window can open. Follow its steps to finish.");
+            SummaryText: $"PatchMate runs {(string.IsNullOrWhiteSpace(app.Publisher) ? "the app's" : app.Publisher + "'s")} own uninstaller. A window can open. Follow its steps to finish.");
     }
 
     private static UninstallPlan Refused(UninstallRoute route, string summary, string reason) =>

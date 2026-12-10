@@ -226,7 +226,7 @@ public sealed class SystemInfoPage : UserControl
             Foreground = Theme.Text,
         });
         stack.Children.Add(Chrome.Line(
-            "Install trusted community diagnostics directly via DeskVerve for deeper VRM voltages, GPU hotspot temps, and custom fan curves.",
+            "Install trusted community diagnostics directly via PatchMate for deeper VRM voltages, GPU hotspot temps, and custom fan curves.",
             Theme.Muted));
 
         var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10 };
@@ -358,7 +358,7 @@ public sealed class SystemInfoPage : UserControl
         try
         {
             var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            var file = $"DeskVerve-SystemInfo-{Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}.txt";
+            var file = $"PatchMate-SystemInfo-{Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}.txt";
             var path = Path.Combine(docs, file);
             File.WriteAllText(path, HardwareInfoService.FormatFullTextReport(_report));
             _statusText.Text = $"Saved full system report to Documents\\{file}";

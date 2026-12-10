@@ -10,7 +10,7 @@ $PublishDir = Join-Path $RepoRoot "dist\QuantumUpdater-WinUI"
 $ZipPath = Join-Path $RepoRoot "py-artifacts\QuantumUpdater-Windows-WinUI.zip"
 $Csproj = Join-Path $RepoRoot "src\QuantumUpdater\QuantumUpdater.csproj"
 
-$running = Get-Process -Name "DeskVerve", "QuantumUpdater" -ErrorAction SilentlyContinue
+$running = Get-Process -Name "PatchMate", "DeskVerve", "QuantumUpdater" -ErrorAction SilentlyContinue
 if ($running) {
   Write-Host "Stopping running process(es)..."
   $running | Stop-Process -Force
@@ -28,7 +28,10 @@ finally {
   Pop-Location
 }
 
-$exePath = Join-Path $PublishDir "DeskVerve.exe"
+$exePath = Join-Path $PublishDir "PatchMate.exe"
+if (-not (Test-Path -LiteralPath $exePath)) {
+  $exePath = Join-Path $PublishDir "DeskVerve.exe"
+}
 if (-not (Test-Path -LiteralPath $exePath)) {
   $exePath = Join-Path $PublishDir "QuantumUpdater.exe"
 }

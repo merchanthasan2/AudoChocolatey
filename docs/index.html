@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DeskVerve v3.1.0 · Keeps Windows Apps Current · Quantum Step</title>
-<meta name="description" content="DeskVerve by Quantum Step: fast WinUI 3 app updater, multi-store installer (WinGet, Microsoft Store, Scoop, Chocolatey), safe uninstaller, disk cleanup, and CPU-Z style System Info.">
-<link rel="icon" href="images/desk-verve-emblem-256.png">
+<title>PatchMate v3.2.0 · Keeps Windows Apps Current · Quantum Step</title>
+<meta name="description" content="PatchMate by Quantum Step: fast WinUI 3 app updater, multi-store installer (WinGet, Microsoft Store, Scoop, Chocolatey), safe uninstaller, disk cleanup, and CPU-Z style System Info.">
+<link rel="icon" href="images/patchmate-emblem-256.png">
 <style>
   :root {
     --cream: #faf6f0;
@@ -67,8 +67,8 @@
   <div class="wrap">
     <nav>
       <a class="brand" href="./">
-        <img src="images/desk-verve-emblem-256.png" alt="DeskVerve logo">
-        <span>DeskVerve</span>
+        <img src="images/patchmate-emblem-256.png" alt="PatchMate logo">
+        <span>PatchMate</span>
       </a>
       <div class="navlinks">
         <a href="#channels">Channels</a>
@@ -83,31 +83,32 @@
 <main class="wrap">
   <section class="hero">
     <div>
-      <span class="pill">DeskVerve v3.1.0 · Windows 10 &amp; 11 (x64) · MIT Open Source</span>
+      <span class="pill">PatchMate v3.2.0 · Windows 10 &amp; 11 (x64) · MIT Open Source</span>
       <h1>Keep every Windows app current, clean &amp; understood.</h1>
       <p class="lede">
         Update apps silently via WinGet COM, search &amp; install across Microsoft Store, Scoop, and Chocolatey, remove stubborn programs with multi-route fallback, clean caches, and copy full CPU-Z style hardware specs.
       </p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/DeskVerve-Setup.exe">Download Setup (v3.1.0 EXE)</a>
-        <a class="btn btn-secondary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/DeskVerve-Windows.zip">Portable ZIP</a>
+        <a class="btn btn-primary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/PatchMate-Setup.exe">Download Setup (v3.2.0 EXE)</a>
+        <a class="btn btn-secondary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/PatchMate-Windows.zip">Portable ZIP</a>
         <a class="btn btn-secondary" href="https://github.com/merchanthasan2/AudoChocolatey/releases">MSIX / Store Bundle</a>
       </div>
       <div class="pkgbar">
         <div class="tabs" id="pkgtabs">
-          <button class="tab active" data-cmd="winget install DeskVerve.Utility">WinGet</button>
-          <button class="tab" data-cmd="choco install deskverve -y">Chocolatey</button>
-          <button class="tab" data-cmd="scoop bucket add quantumstep https://github.com/merchanthasan2/scoop-bucket; scoop install deskverve">Scoop</button>
+          <button class="tab active" data-cmd="winget install PatchMate.PatchMate">WinGet</button>
+          <button class="tab" data-cmd="choco install patchmate -y">Chocolatey</button>
+          <button class="tab" data-cmd="scoop bucket add quantumstep https://github.com/merchanthasan2/scoop-bucket; scoop install patchmate">Scoop</button>
           <button class="tab" data-cmd="irm https://merchanthasan2.github.io/AudoChocolatey/install.ps1 | iex">PowerShell</button>
         </div>
         <div class="cmdrow">
-          <span id="pkgcmd">winget install DeskVerve.Utility</span>
+          <span id="pkgcmd">winget install PatchMate.PatchMate</span>
           <button class="copy" id="copybtn">Copy</button>
         </div>
       </div>
     </div>
     <div class="brand-card">
-      <img src="images/desk-verve-lockup.png" alt="DeskVerve by Quantum Step">
+      <img src="images/patchmate-emblem-512.png" alt="PatchMate P with Green Parrot logo" style="max-width:200px;border-radius:28px;">
+      <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px;">PatchMate</div>
       <div class="mono">WinUI 3 · .NET 10 Self-Contained · Built-in Self-Updater</div>
     </div>
   </section>
@@ -115,23 +116,23 @@
   <section id="channels" class="grid">
     <div class="card">
       <h3>GitHub Releases (EXE &amp; ZIP)</h3>
-      <p>Official signed/hashed Inno Setup installer (<code>DeskVerve-Setup-3.1.0-x64.exe</code>) and self-contained portable archive.</p>
+      <p>Official hashed Inno Setup installer (<code>PatchMate-Setup-3.2.0-x64.exe</code>) and self-contained portable archive.</p>
       <div class="mono">github.com/merchanthasan2/AudoChocolatey</div>
     </div>
     <div class="card">
       <h3>WinGet (Windows Package Manager)</h3>
-      <p>Manifests following Microsoft winget 1.10.0 schema under <code>DeskVerve.Utility</code> (moniker <code>deskverve</code>).</p>
-      <div class="mono">winget install DeskVerve.Utility</div>
+      <p>Manifests following Microsoft winget 1.10.0 schema under <code>PatchMate.PatchMate</code> (moniker <code>patchmate</code>).</p>
+      <div class="mono">winget install PatchMate.PatchMate</div>
     </div>
     <div class="card">
       <h3>Chocolatey &amp; Scoop</h3>
-      <p>First-class Chocolatey <code>deskverve.3.1.0.nupkg</code> package and Quantum Step Scoop bucket manifest.</p>
-      <div class="mono">choco install deskverve · scoop install deskverve</div>
+      <p>First-class Chocolatey <code>patchmate.3.2.0.nupkg</code> package and Quantum Step Scoop bucket manifest.</p>
+      <div class="mono">choco install patchmate · scoop install patchmate</div>
     </div>
     <div class="card">
       <h3>Microsoft Store / MSIX</h3>
-      <p>Store-ready <code>DeskVerve-3.1.0.msixbundle</code> built with Windows SDK BuildTools for Partner Center distribution.</p>
-      <div class="mono">Identity: QuantumStep.DeskVerve</div>
+      <p>Store-ready <code>PatchMate-3.2.0.msixbundle</code> built with Windows SDK BuildTools for Partner Center distribution.</p>
+      <div class="mono">Identity: QuantumStep.PatchMate</div>
     </div>
   </section>
 

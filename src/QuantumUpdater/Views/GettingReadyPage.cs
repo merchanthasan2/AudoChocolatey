@@ -63,7 +63,7 @@ public sealed class GettingReadyPage : UserControl
         };
 
         _heading = Chrome.Title("Getting your PC ready");
-        _lead = Chrome.Line("DeskVerve checks your apps, updates, icons, and drives before you start.");
+        _lead = Chrome.Line("PatchMate checks your apps, updates, icons, and drives before you start.");
         panel.Children.Add(Chrome.WrapWithAccentBar(_heading));
         panel.Children.Add(_lead);
 
@@ -218,7 +218,7 @@ public sealed class GettingReadyPage : UserControl
         _heading.Text = "Your PC is ready";
         _lead.Text = allOk
             ? $"The scan finished in {elapsed:0.1} seconds."
-            : $"The scan finished in {elapsed:0.1} seconds. One or more checks did not finish; you can still use DeskVerve.";
+            : $"The scan finished in {elapsed:0.1} seconds. One or more checks did not finish; you can still use PatchMate.";
 
         _continue.Visibility = Visibility.Visible;
         AutomationProperties.SetName(_heading, _heading.Text);

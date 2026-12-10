@@ -9,7 +9,7 @@ Author: Quantum Step
 PackageName: DeskVerve
 PackageUrl: https://merchanthasan2.github.io/AudoChocolatey/
 License: MIT
-LicenseUrl: https://raw.githubusercontent.com/merchanthasan2/AudoChocolatey/channel/windows/LICENSE
+LicenseUrl: https://github.com/merchanthasan2/AudoChocolatey/blob/v3.1.0/LICENSE
 Copyright: Copyright (c) 2026 Quantum Step
 ShortDescription: DeskVerve keeps your Windows apps up to date across WinGet, Store, Scoop, and Chocolatey.
 Description: |-

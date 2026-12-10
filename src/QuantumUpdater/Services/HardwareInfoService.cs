@@ -108,7 +108,7 @@ public static class HardwareInfoService
     {
         ArgumentNullException.ThrowIfNull(report);
         var sb = new StringBuilder();
-        sb.AppendLine($"DeskVerve System Information Report");
+        sb.AppendLine($"PatchMate System Information Report");
         sb.AppendLine($"PC Name   : {report.ComputerName}");
         sb.AppendLine($"Captured  : {report.CapturedAt:yyyy-MM-dd HH:mm:ss zzz}");
         sb.AppendLine(new string('=', 64));

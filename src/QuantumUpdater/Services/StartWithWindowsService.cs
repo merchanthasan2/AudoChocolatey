@@ -319,9 +319,10 @@ public class TaskSchedulerClient : ComTaskSchedulerClient
 /// </summary>
 public sealed class StartWithWindowsService
 {
-    public const string TaskName = @"\Quantum Step\DeskVerve Start";
+    public const string TaskName = @"\Quantum Step\PatchMate Start";
+    public const string LegacyDeskVerveTaskName = @"\Quantum Step\DeskVerve Start";
     public const string BackgroundArgument = "--background";
-    public const string RequiredExecutableName = "DeskVerve.exe";
+    public const string RequiredExecutableName = "PatchMate.exe";
 
     private readonly ITaskSchedulerClient _scheduler;
     private readonly IPathSecurityChecker _pathChecker;
@@ -341,6 +342,7 @@ public sealed class StartWithWindowsService
 
     public void Disable()
     {
+        _scheduler.DeleteTask(LegacyDeskVerveTaskName);
         _scheduler.DeleteTask(TaskName);
     }
 
@@ -349,12 +351,13 @@ public sealed class StartWithWindowsService
         var targetPath = executablePath ?? Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(targetPath))
         {
-            throw new InvalidOperationException("Cannot determine executable path for DeskVerve.");
+            throw new InvalidOperationException("Cannot determine executable path for PatchMate.");
         }
 
         var validatedPath = ValidateExecutablePath(targetPath);
         var xml = BuildTaskXml(validatedPath);
         _scheduler.RegisterTask(TaskName, xml);
+        _scheduler.DeleteTask(LegacyDeskVerveTaskName);
     }
 
     public string ValidateExecutablePath(string path)
@@ -424,7 +427,7 @@ public sealed class StartWithWindowsService
         if (!_pathChecker.IsUnderProgramFiles(finalPath))
         {
             throw new InvalidOperationException(
-                $"Cannot enable start with Windows: DeskVerve must be installed under Program Files. " +
+                $"Cannot enable start with Windows: PatchMate must be installed under Program Files. " +
                 $"The path '{finalPath}' is in a user-writable or portable folder. " +
                 "Starting an elevated scheduled task for a user-writable executable is refused to prevent privilege escalation.");
         }
@@ -442,8 +445,8 @@ public sealed class StartWithWindowsService
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
     <Author>Quantum Step</Author>
-    <Description>Starts DeskVerve in the background at user logon with elevated privileges.</Description>
-    <URI>\Quantum Step\DeskVerve Start</URI>
+    <Description>Starts PatchMate in the background at user logon with elevated privileges.</Description>
+    <URI>\Quantum Step\PatchMate Start</URI>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>

@@ -462,7 +462,7 @@ public sealed class InstalledPage : Grid
         {
             var export = AppListExporter.BuildExport(_services.InstalledApps.Apps, DateTimeOffset.Now);
             var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            var fileName = $"DeskVerve-Apps-Backup-{DateTime.Now:yyyy-MM-dd}.json";
+            var fileName = $"PatchMate-Apps-Backup-{DateTime.Now:yyyy-MM-dd}.json";
             var path = Path.Combine(docs, fileName);
             File.WriteAllText(path, export.Json);
             _subtitle.Text = $"Exported {export.Count} catalog app IDs to Documents\\{fileName}";

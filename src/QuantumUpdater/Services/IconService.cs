@@ -440,9 +440,9 @@ public sealed class IconService
             }
         }
 
-        if (MatchesProductToken(name, catalogId, "DeskVerve", "QuantumUpdater", "DeskVerve.Utility"))
+        if (MatchesProductToken(name, catalogId, "PatchMate", "DeskVerve", "QuantumUpdater", "DeskVerve.Utility"))
         {
-            var dv = Path.Combine(brandDir, "desk-verve-emblem-256.png");
+            var dv = Path.Combine(brandDir, "patchmate-emblem-256.png");
             if (File.Exists(dv))
             {
                 return SaveFileCopy(cacheKey, dv, ".png");
@@ -1171,7 +1171,7 @@ public sealed class IconService
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
         };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DeskVerve/3.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("PatchMate/3.2");
         return client;
     }
 

@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Packs the self-contained DeskVerve WinUI folder into an x64 .msix and .msixbundle
+  Packs the self-contained PatchMate WinUI folder into an x64 .msix and .msixbundle
   ready for Microsoft Store / Partner Center upload or sideloading.
 #>
 param(
   [Parameter(Mandatory = $true)] [string]$Version,
   [string]$PublishDir = 'dist\QuantumUpdater-WinUI',
   [string]$OutDir = 'dist\release',
-  [string]$IdentityName = 'QuantumStep.DeskVerve',
+  [string]$IdentityName = 'QuantumStep.PatchMate',
   [string]$Publisher = 'CN=56509922-8909-48B3-8A7E-09F363321E6A',
   [string]$PublisherDisplayName = 'Quantum Step',
   [string]$MakeAppx = ''
@@ -18,8 +18,8 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 if (-not [System.IO.Path]::IsPathRooted($PublishDir)) { $PublishDir = Join-Path $root $PublishDir }
 if (-not [System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $root $OutDir }
-$exe = Join-Path $PublishDir 'DeskVerve.exe'
-if (-not (Test-Path -LiteralPath $exe)) { throw "Published DeskVerve.exe not found: $exe" }
+$exe = Join-Path $PublishDir 'PatchMate.exe'
+if (-not (Test-Path -LiteralPath $exe)) { throw "Published PatchMate.exe not found: $exe" }
 
 if (-not $MakeAppx) {
   $searchRoots = @(
@@ -45,12 +45,12 @@ if (-not $MakeAppx -or -not (Test-Path -LiteralPath $MakeAppx)) {
 }
 Write-Host "Using makeappx: $MakeAppx"
 
-$iconSrc = Join-Path $root 'brand\png\desk-verve-emblem-256.png'
+$iconSrc = Join-Path $root 'brand\png\patchmate-emblem-256.png'
 if (-not (Test-Path -LiteralPath $iconSrc)) { throw "Icon not found: $iconSrc" }
 
 $ver = $Version.TrimStart('v')
 $v4 = "$ver.0"
-$work = Join-Path ([System.IO.Path]::GetTempPath()) ("deskverve-msix-" + [guid]::NewGuid().ToString('N'))
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ("patchmate-msix-" + [guid]::NewGuid().ToString('N'))
 $pkgPool = Join-Path $work 'pool'
 $stage = Join-Path $work 'stage-x64'
 $tiles = Join-Path $stage 'Assets\StoreTiles'
@@ -91,7 +91,7 @@ try {
     Version="$v4"
     ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>DeskVerve</DisplayName>
+    <DisplayName>PatchMate</DisplayName>
     <PublisherDisplayName>$PublisherDisplayName</PublisherDisplayName>
     <Logo>Assets\StoreTiles\StoreLogo.png</Logo>
   </Properties>
@@ -102,12 +102,12 @@ try {
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="DeskVerve"
-      Executable="DeskVerve.exe"
+    <Application Id="PatchMate"
+      Executable="PatchMate.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="DeskVerve"
-        Description="DeskVerve keeps your Windows apps current across WinGet, Microsoft Store, Scoop, and Chocolatey, plus safe app uninstaller, disk cleanup, and CPU-Z style hardware telemetry."
+        DisplayName="PatchMate"
+        Description="PatchMate keeps your Windows apps current across WinGet, Microsoft Store, Scoop, and Chocolatey, plus safe app uninstaller, disk cleanup, and CPU-Z style hardware telemetry."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\StoreTiles\Square150x150Logo.png"
         Square44x44Logo="Assets\StoreTiles\Square44x44Logo.png">
@@ -122,11 +122,11 @@ try {
 </Package>
 "@ | Set-Content -LiteralPath (Join-Path $stage 'AppxManifest.xml') -Encoding utf8
 
-  $msixPath = Join-Path $pkgPool "DeskVerve_${v4}_x64.msix"
+  $msixPath = Join-Path $pkgPool "PatchMate_${v4}_x64.msix"
   & $MakeAppx pack /d "$stage" /p "$msixPath" /o
   if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed with exit code $LASTEXITCODE" }
 
-  $bundlePath = Join-Path $OutDir "DeskVerve-$ver.msixbundle"
+  $bundlePath = Join-Path $OutDir "PatchMate-$ver.msixbundle"
   & $MakeAppx bundle /d "$pkgPool" /p "$bundlePath" /o
   if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed with exit code $LASTEXITCODE" }
 

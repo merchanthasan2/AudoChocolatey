@@ -39,7 +39,7 @@ public static class AppListExporter
         var payload = new
         {
             CreationDate = now.ToString("yyyy-MM-ddTHH:mm:ssK"),
-            WinGetVersion = "DeskVerve-Export",
+            WinGetVersion = "PatchMate-Export",
             Sources = new object[]
             {
                 new

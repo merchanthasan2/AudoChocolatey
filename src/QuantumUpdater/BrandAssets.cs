@@ -15,17 +15,17 @@ public static class BrandAssets
     // F25: the square 256 x 256 emblem. The 449 x 301 master is not square, so a square box
     // letterboxed it, and decoding it at full size wasted memory for a 24 px title bar icon.
     private static readonly string EmblemPath = Path.Combine(
-        AppContext.BaseDirectory, "Assets", "Brand", "desk-verve-emblem-256.png");
+        AppContext.BaseDirectory, "Assets", "Brand", "patchmate-emblem-256.png");
 
     /// <summary>
     /// Creates the DeskVerve emblem image at the given size. Never throws:
     /// when the file is missing or cannot be decoded the image stays
     /// transparent (no source) instead of crashing startup.
     /// </summary>
-    public static Image Emblem(double size) => LoadImage("desk-verve-emblem-256.png", size, size);
+    public static Image Emblem(double size) => LoadImage("patchmate-emblem-256.png", size, size);
 
-    /// <summary>Creates the full transparent DeskVerve horizontal lockup image.</summary>
-    public static Image Lockup(double width) => LoadImage("desk-verve-lockup-transparent.png", width, null, 600);
+    /// <summary>Creates the PatchMate emblem image at wider header sizing.</summary>
+    public static Image Lockup(double width) => LoadImage("patchmate-emblem.png", width, width);
 
     /// <summary>Loads a bundled brand PNG from Assets/Brand safely without throwing.</summary>
     public static Image LoadImage(string fileName, double width, double? height = null, int maxDecodeWidth = 900)

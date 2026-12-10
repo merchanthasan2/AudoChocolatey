@@ -1,16 +1,16 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Hash a DeskVerve installer build and write WinGet manifests (1.10.0 schema).
+  Hash a PatchMate installer build and write WinGet manifests (1.10.0 schema).
 
 .EXAMPLE
-  .\tools\prepare_winget_release.ps1 -ExePath .\dist\release\DeskVerve-Setup-3.1.0-x64.exe -Version 3.1.0
+  .\tools\prepare_winget_release.ps1 -ExePath .\dist\release\PatchMate-Setup-3.2.0-x64.exe -Version 3.2.0
 #>
 param(
   [Parameter(Mandatory = $true)]
   [string]$ExePath,
-  [string]$Version = "3.1.0",
-  [string]$PackageId = "DeskVerve.Utility",
+  [string]$Version = "3.2.0",
+  [string]$PackageId = "PatchMate.PatchMate",
   [string]$Repo = "merchanthasan2/AudoChocolatey",
   [string]$AssetName = "",
   [string]$ManifestRoot = ""
@@ -20,6 +20,7 @@ $ErrorActionPreference = "Stop"
 if (-not (Test-Path -LiteralPath $ExePath)) {
   throw "Installer not found: $ExePath"
 }
+$ExePath = (Resolve-Path -LiteralPath $ExePath).ProviderPath
 
 function Get-Sha256Hex([string]$filePath) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -73,7 +74,7 @@ UpgradeBehavior: install
 ProductCode: '{4E32B66C-5B4B-4E7B-9A39-4E6D2543F9A1}_is1'
 ReleaseDate: $releaseDate
 AppsAndFeaturesEntries:
-  - DisplayName: DeskVerve
+  - DisplayName: PatchMate
     Publisher: Quantum Step
     ProductCode: '{4E32B66C-5B4B-4E7B-9A39-4E6D2543F9A1}_is1'
     InstallerType: inno
@@ -103,20 +104,20 @@ Publisher: Quantum Step
 PublisherUrl: https://quantumstep.in
 PublisherSupportUrl: https://github.com/$Repo/issues
 Author: Quantum Step
-PackageName: DeskVerve
+PackageName: PatchMate
 PackageUrl: https://merchanthasan2.github.io/AudoChocolatey/
 License: MIT
-LicenseUrl: https://raw.githubusercontent.com/$Repo/channel/windows/LICENSE
+LicenseUrl: https://github.com/$Repo/blob/$tag/LICENSE
 Copyright: Copyright (c) 2026 Quantum Step
-ShortDescription: DeskVerve keeps your Windows apps up to date across WinGet, Store, Scoop, and Chocolatey.
+ShortDescription: PatchMate keeps your Windows apps up to date across WinGet, Store, Scoop, and Chocolatey.
 Description: |-
-  DeskVerve by Quantum Step checks, updates, installs, and removes Windows applications across
+  PatchMate by Quantum Step checks, updates, installs, and removes Windows applications across
   WinGet, Microsoft Store, Scoop, and Chocolatey, and includes disk cleanup, CPU-Z style hardware info,
   and automatic Windows startup updates. Requires administrator on launch.
-Moniker: deskverve
+Moniker: patchmate
 Tags:
   - quantum-step
-  - deskverve
+  - patchmate
   - updater
   - package-manager
   - winget

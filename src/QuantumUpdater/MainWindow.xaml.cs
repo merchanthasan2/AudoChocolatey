@@ -53,7 +53,7 @@ public sealed class MainWindow : Window
     {
         var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         _services = new AppServices(a => dispatcher.TryEnqueue(() => a()));
-        Title = "DeskVerve";
+        Title = "PatchMate";
 
         ExtendsContentIntoTitleBar = true;
 
@@ -74,7 +74,7 @@ public sealed class MainWindow : Window
         titleContent.Children.Add(titleLogo);
         titleContent.Children.Add(new TextBlock
         {
-            Text = "DeskVerve",
+            Text = "PatchMate",
             Foreground = Theme.Text,
             FontFamily = Chrome.Font,
             FontSize = 14,
@@ -102,7 +102,7 @@ public sealed class MainWindow : Window
         var brandTextStack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         brandTextStack.Children.Add(new TextBlock
         {
-            Text = "DeskVerve",
+            Text = "PatchMate",
             Foreground = Theme.Text,
             FontFamily = Chrome.Font,
             FontSize = 18,
@@ -686,10 +686,10 @@ public sealed class MainWindow : Window
     private Task<bool> ConfirmActiveActionCloseAsync()
     {
         return ConfirmDialog.ShowAsync(_host.XamlRoot, new ConfirmRequest(
-            Title: "An update is running. Close DeskVerve anyway?",
-            Body: "Closing DeskVerve now will stop the active installation or update.",
+            Title: "An update is running. Close PatchMate anyway?",
+            Body: "Closing PatchMate now will stop the active installation or update.",
             Apps: null,
-            Note: "Recommended: keep DeskVerve open until the active task finishes.",
+            Note: "Recommended: keep PatchMate open until the active task finishes.",
             MainButton: "Close anyway",
             Danger: true));
     }

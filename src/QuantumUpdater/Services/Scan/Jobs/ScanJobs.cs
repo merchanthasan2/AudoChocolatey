@@ -211,13 +211,13 @@ public sealed class SelfUpdateScanJob : IScanJob
     public SelfUpdateScanJob(UpdateService update) => _update = update;
 
     public string Id => "self";
-    public string Title => "DeskVerve version";
+    public string Title => "PatchMate version";
 
     public async Task<ScanResult> RunAsync(IProgress<ScanProgress> progress, CancellationToken token)
     {
         var result = await _update.CheckAsync(token).ConfigureAwait(false);
         return result.HasUpdate
-            ? ScanResult.Done($"DeskVerve {result.LatestTag} is ready")
-            : ScanResult.Done($"DeskVerve {Models.AppVersion.Label} is up to date");
+            ? ScanResult.Done($"PatchMate {result.LatestTag} is ready")
+            : ScanResult.Done($"PatchMate {Models.AppVersion.Label} is up to date");
     }
 }

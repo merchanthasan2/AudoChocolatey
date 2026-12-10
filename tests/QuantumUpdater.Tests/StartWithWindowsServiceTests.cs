@@ -84,17 +84,17 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var validPath = @"C:\Program Files\DeskVerve\DeskVerve.exe";
+        var validPath = @"C:\Program Files\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(validPath);
 
         service.Enable(validPath);
 
         Assert.Equal(1, mockScheduler.RegisterCallCount);
-        Assert.Equal(@"\Quantum Step\DeskVerve Start", mockScheduler.LastRegisteredTaskName);
+        Assert.Equal(@"\Quantum Step\PatchMate Start", mockScheduler.LastRegisteredTaskName);
         Assert.NotNull(mockScheduler.LastRegisteredXml);
 
         var xml = mockScheduler.LastRegisteredXml!;
-        Assert.Contains("<Command>C:\\Program Files\\DeskVerve\\DeskVerve.exe</Command>", xml);
+        Assert.Contains("<Command>C:\\Program Files\\PatchMate\\PatchMate.exe</Command>", xml);
         Assert.Contains("<Arguments>--background</Arguments>", xml);
         Assert.Contains("<RunLevel>HighestAvailable</RunLevel>", xml);
         Assert.Contains("<LogonType>InteractiveToken</LogonType>", xml);
@@ -108,13 +108,13 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var validPath = @"C:\Program Files (x86)\DeskVerve\DeskVerve.exe";
+        var validPath = @"C:\Program Files (x86)\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(validPath);
 
         service.Enable(validPath);
 
         Assert.Equal(1, mockScheduler.RegisterCallCount);
-        Assert.Equal(@"\Quantum Step\DeskVerve Start", mockScheduler.LastRegisteredTaskName);
+        Assert.Equal(@"\Quantum Step\PatchMate Start", mockScheduler.LastRegisteredTaskName);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var userPath = @"C:\Users\JohnDoe\AppData\Local\DeskVerve\DeskVerve.exe";
+        var userPath = @"C:\Users\JohnDoe\AppData\Local\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(userPath);
 
         var ex = Assert.Throws<InvalidOperationException>(() => service.Enable(userPath));
@@ -141,7 +141,7 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var downloadPath = @"C:\Users\JohnDoe\Downloads\DeskVerve\DeskVerve.exe";
+        var downloadPath = @"C:\Users\JohnDoe\Downloads\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(downloadPath);
 
         var ex = Assert.Throws<InvalidOperationException>(() => service.Enable(downloadPath));
@@ -158,7 +158,7 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var path = @"C:\Program Files\DeskVerve\DeskVerve.exe";
+        var path = @"C:\Program Files\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(path);
         fakeChecker.ReparsePoints.Add(path);
 
@@ -175,8 +175,8 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var parentDir = @"C:\Program Files\DeskVerve";
-        var path = @"C:\Program Files\DeskVerve\DeskVerve.exe";
+        var parentDir = @"C:\Program Files\PatchMate";
+        var path = @"C:\Program Files\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(path);
         fakeChecker.ReparsePoints.Add(parentDir);
 
@@ -187,10 +187,10 @@ public class StartWithWindowsServiceTests
     }
 
     [Theory]
-    [InlineData("DeskVerve.exe")]
-    [InlineData(@".\DeskVerve.exe")]
-    [InlineData(@"..\DeskVerve.exe")]
-    [InlineData(@"subdir\DeskVerve.exe")]
+    [InlineData("PatchMate.exe")]
+    [InlineData(@".\PatchMate.exe")]
+    [InlineData(@"..\PatchMate.exe")]
+    [InlineData(@"subdir\PatchMate.exe")]
     public void Enable_WhenRelativePath_Refuses(string relativePath)
     {
         var mockScheduler = new MockTaskSchedulerClient();
@@ -212,8 +212,8 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var path = @"C:\Program Files\DeskVerve\DeskVerve.exe";
-        var redirectedPath = @"C:\Program Files\OtherApp\DeskVerve.exe";
+        var path = @"C:\Program Files\PatchMate\PatchMate.exe";
+        var redirectedPath = @"C:\Program Files\OtherApp\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(path);
         fakeChecker.FinalPathMap[path] = redirectedPath;
 
@@ -230,8 +230,8 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var path = @"C:\Program Files\DeskVerve\DeskVerve.exe";
-        var userPath = @"C:\Users\John\DeskVerve.exe";
+        var path = @"C:\Program Files\PatchMate\PatchMate.exe";
+        var userPath = @"C:\Users\John\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(path);
         fakeChecker.FinalPathMap[path] = userPath;
 
@@ -241,18 +241,18 @@ public class StartWithWindowsServiceTests
     }
 
     [Fact]
-    public void Enable_WhenExecutableNameIsNotDeskVerve_Refuses()
+    public void Enable_WhenExecutableNameIsNotPatchMate_Refuses()
     {
         var mockScheduler = new MockTaskSchedulerClient();
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var invalidNamePath = @"C:\Program Files\DeskVerve\cmd.exe";
+        var invalidNamePath = @"C:\Program Files\PatchMate\cmd.exe";
         fakeChecker.ExistingFiles.Add(invalidNamePath);
 
         var ex = Assert.Throws<InvalidOperationException>(() => service.Enable(invalidNamePath));
 
-        Assert.Contains("DeskVerve.exe", ex.Message);
+        Assert.Contains("PatchMate.exe", ex.Message);
         Assert.Equal(0, mockScheduler.RegisterCallCount);
     }
 
@@ -263,7 +263,7 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var spoofedPath = @"C:\Program FilesEvil\DeskVerve\DeskVerve.exe";
+        var spoofedPath = @"C:\Program FilesEvil\PatchMate\PatchMate.exe";
         fakeChecker.ExistingFiles.Add(spoofedPath);
 
         var ex = Assert.Throws<InvalidOperationException>(() => service.Enable(spoofedPath));
@@ -279,7 +279,7 @@ public class StartWithWindowsServiceTests
         var fakeChecker = new FakePathSecurityChecker();
         var service = new StartWithWindowsService(mockScheduler, fakeChecker);
 
-        var nonExistentPath = @"C:\Program Files\DeskVerve\DeskVerve.exe";
+        var nonExistentPath = @"C:\Program Files\PatchMate\PatchMate.exe";
 
         var ex = Assert.Throws<InvalidOperationException>(() => service.Enable(nonExistentPath));
 
@@ -309,8 +309,8 @@ public class StartWithWindowsServiceTests
 
         service.Disable();
 
-        Assert.Equal(1, mockScheduler.DeleteCallCount);
-        Assert.Equal(@"\Quantum Step\DeskVerve Start", mockScheduler.LastDeletedTaskName);
+        Assert.Equal(2, mockScheduler.DeleteCallCount);
+        Assert.Equal(@"\Quantum Step\PatchMate Start", mockScheduler.LastDeletedTaskName);
     }
 
     [Fact]
@@ -342,17 +342,17 @@ public class StartWithWindowsServiceTests
     [Fact]
     public void BuildTaskXml_EscapesXmlCharactersAndUsesFixedBackgroundArgument()
     {
-        var path = @"C:\Program Files\DeskVerve & Co\DeskVerve.exe";
+        var path = @"C:\Program Files\PatchMate & Co\PatchMate.exe";
         var user = @"DOMAIN\User<Special>&Name";
 
         var xml = StartWithWindowsService.BuildTaskXml(path, user);
 
-        Assert.Contains("C:\\Program Files\\DeskVerve &amp; Co\\DeskVerve.exe", xml);
+        Assert.Contains("C:\\Program Files\\PatchMate &amp; Co\\PatchMate.exe", xml);
         Assert.Contains("DOMAIN\\User&lt;Special&gt;&amp;Name", xml);
         Assert.Contains("<Arguments>--background</Arguments>", xml);
         Assert.Contains("<RunLevel>HighestAvailable</RunLevel>", xml);
         Assert.Contains("<LogonType>InteractiveToken</LogonType>", xml);
-        Assert.Contains(@"<URI>\Quantum Step\DeskVerve Start</URI>", xml);
+        Assert.Contains(@"<URI>\Quantum Step\PatchMate Start</URI>", xml);
     }
 
     [Fact]
@@ -367,8 +367,8 @@ public class StartWithWindowsServiceTests
         Assert.False(Win32PathSecurityChecker.IsUnderRoot(@"C:\Program Files\..\Evil\app.exe", root));
         Assert.False(Win32PathSecurityChecker.IsUnderRoot(@"C:\Users\someone\app.exe", root));
 
-        Assert.True(Win32PathSecurityChecker.IsUnderRoot(@"C:\Program Files\DeskVerve\DeskVerve.exe", root));
-        Assert.True(Win32PathSecurityChecker.IsUnderRoot(@"c:\program files\deskverve\deskverve.exe", root));
+        Assert.True(Win32PathSecurityChecker.IsUnderRoot(@"C:\Program Files\PatchMate\PatchMate.exe", root));
+        Assert.True(Win32PathSecurityChecker.IsUnderRoot(@"c:\program files\patchmate\patchmate.exe", root));
     }
 
     [Fact]

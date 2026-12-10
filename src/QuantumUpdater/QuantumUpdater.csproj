@@ -4,9 +4,9 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>QuantumUpdater</RootNamespace>
-    <AssemblyName>DeskVerve</AssemblyName>
+    <AssemblyName>PatchMate</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\..\brand\desk-verve-icon.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\brand\patchmate-icon.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <SelfContained>true</SelfContained>
@@ -19,20 +19,19 @@
     
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>3.1.0</Version>
-    <Product>DeskVerve</Product>
+    <Version>3.2.0</Version>
+    <Product>PatchMate</Product>
     <Company>Quantum Step</Company>
-    <AssemblyTitle>DeskVerve by Quantum Step</AssemblyTitle>
-    <Description>DeskVerve keeps your Windows apps up to date.</Description>
+    <AssemblyTitle>PatchMate by Quantum Step</AssemblyTitle>
+    <Description>PatchMate keeps your Windows apps up to date.</Description>
     <Copyright>© 2026 Quantum Step. All rights reserved.</Copyright>
     <!-- W29: release builds map source paths to /_/, so crash stacks never show the build machine folder. -->
     <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="..\..\brand\desk-verve-emblem.png" Link="Assets\Brand\desk-verve-emblem.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\brand\png\desk-verve-emblem-256.png" Link="Assets\Brand\desk-verve-emblem-256.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\brand\desk-verve-lockup-transparent.png" Link="Assets\Brand\desk-verve-lockup-transparent.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\brand\desk-verve-icon.ico" Link="Assets\Brand\desk-verve-icon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\patchmate-emblem.png" Link="Assets\Brand\patchmate-emblem.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\png\patchmate-emblem-256.png" Link="Assets\Brand\patchmate-emblem-256.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\patchmate-icon.ico" Link="Assets\Brand\patchmate-icon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\brand\quantum-step-logo.svg" Link="Assets\Brand\quantum-step-logo.svg" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\brand\netspeedboss-icon.png" Link="Assets\Brand\netspeedboss-icon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\brand\netspeedboss-dashboard.png" Link="Assets\Brand\netspeedboss-dashboard.png" CopyToOutputDirectory="PreserveNewest" />

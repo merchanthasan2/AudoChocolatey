@@ -49,8 +49,8 @@ public sealed class UpdateService
             Timeout = TimeSpan.FromSeconds(30),
         };
         client.DefaultRequestHeaders.UserAgent.Clear();
-        var version = typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "3.0.0";
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DeskVerve", version));
+        var version = typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "3.2.0";
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PatchMate", version));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github.v3+json"));
         return client;
     }
@@ -67,8 +67,8 @@ public sealed class UpdateService
         {
             Timeout = TimeSpan.FromMinutes(10),
         };
-        var version = typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "3.0.0";
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DeskVerve", version));
+        var version = typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "3.2.0";
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PatchMate", version));
         return client;
     }
 
@@ -126,13 +126,14 @@ public sealed class UpdateService
                             continue;
                         }
 
-                        if (name.Contains("DeskVerve-Windows.zip", StringComparison.OrdinalIgnoreCase))
+                        if (name.Contains("PatchMate-Windows.zip", StringComparison.OrdinalIgnoreCase))
                         {
                             zipUrl = candidate;
                             break;
                         }
 
-                        if (name.Contains("QuantumUpdater-Windows.zip", StringComparison.OrdinalIgnoreCase))
+                        if (name.Contains("DeskVerve-Windows.zip", StringComparison.OrdinalIgnoreCase)
+                            || name.Contains("QuantumUpdater-Windows.zip", StringComparison.OrdinalIgnoreCase))
                         {
                             fallbackZipUrl ??= candidate;
                         }
@@ -153,11 +154,11 @@ public sealed class UpdateService
             }
             else if (!string.IsNullOrWhiteSpace(zipUrl))
             {
-                message = $"DeskVerve {tagName} is available to download and install.";
+                message = $"PatchMate {tagName} is available to download and install.";
             }
             else
             {
-                message = $"DeskVerve {tagName} was published on GitHub, but no official Windows ZIP package is attached yet.";
+                message = $"PatchMate {tagName} was published on GitHub, but no official Windows ZIP package is attached yet.";
             }
 
             return new UpdateCheckResult(hasUpdate, tagName, zipUrl, message);
@@ -191,7 +192,7 @@ public sealed class UpdateService
             {
                 return new UpdateApplyResult(
                     false,
-                    "No verified official DeskVerve-Windows.zip asset was found on GitHub Releases.",
+                    "No verified official PatchMate-Windows.zip asset was found on GitHub Releases.",
                     false);
             }
 
@@ -202,7 +203,7 @@ public sealed class UpdateService
                 Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stagingRoot);
 
-            var zipPath = Path.Combine(stagingRoot, "DeskVerve-Update.zip");
+            var zipPath = Path.Combine(stagingRoot, "PatchMate-Update.zip");
             var extractDir = Path.Combine(stagingRoot, "extracted");
             Directory.CreateDirectory(extractDir);
 
@@ -220,13 +221,15 @@ public sealed class UpdateService
                     TryDeleteDirectory(stagingRoot);
                     return new UpdateApplyResult(
                         false,
-                        "Downloaded archive did not contain a valid DeskVerve.exe binary.",
+                        "Downloaded archive did not contain a valid PatchMate.exe binary.",
                         false);
                 }
 
-                var targetExe = File.Exists(Path.Combine(payloadDir, "DeskVerve.exe"))
-                    ? "DeskVerve.exe"
-                    : "QuantumUpdater.exe";
+                var targetExe = File.Exists(Path.Combine(payloadDir, "PatchMate.exe"))
+                    ? "PatchMate.exe"
+                    : File.Exists(Path.Combine(payloadDir, "DeskVerve.exe"))
+                        ? "DeskVerve.exe"
+                        : "QuantumUpdater.exe";
 
                 var installDir = Path.GetFullPath(AppContext.BaseDirectory)
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -262,12 +265,12 @@ public sealed class UpdateService
                 psi.ArgumentList.Add(scriptPath);
 
                 Process.Start(psi);
-                progress?.Report(new ActionProgress("Restarting DeskVerve", 100));
+                progress?.Report(new ActionProgress("Restarting PatchMate", 100));
                 requestApplicationExit?.Invoke();
 
                 return new UpdateApplyResult(
                     true,
-                    $"Installing DeskVerve {check.LatestTag} and restarting…",
+                    $"Installing PatchMate {check.LatestTag} and restarting…",
                     true);
             }
             catch
@@ -324,6 +327,7 @@ public sealed class UpdateService
         if (string.Equals(host, "github.com", StringComparison.OrdinalIgnoreCase))
         {
             return path.StartsWith("/merchanthasan2/AudoChocolatey/releases/download/", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/merchanthasan2/PatchMate/releases/download/", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/merchanthasan2/DeskVerve/releases/download/", StringComparison.OrdinalIgnoreCase);
         }
 
@@ -451,6 +455,12 @@ public sealed class UpdateService
 
     private static bool HasValidExeIn(string dir)
     {
+        var patchMate = Path.Combine(dir, "PatchMate.exe");
+        if (HasPeDosHeader(patchMate))
+        {
+            return true;
+        }
+
         var deskVerve = Path.Combine(dir, "DeskVerve.exe");
         if (HasPeDosHeader(deskVerve))
         {

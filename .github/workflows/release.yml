@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v3.1.0)'
+        description: 'Release Tag (e.g. v3.2.0)'
         required: false
-        default: 'v3.1.0'
+        default: 'v3.2.0'
 
 permissions:
   contents: write
 
 jobs:
   build-and-release:
-    name: Build & Release DeskVerve (WinUI 3)
+    name: Build & Release PatchMate (WinUI 3)
     runs-on: windows-latest
     steps:
       - name: Checkout Code
@@ -50,7 +50,7 @@ jobs:
           } else {
             $tag = $env:REF_NAME
           }
-          if (-not $tag) { $tag = "v3.1.0" }
+          if (-not $tag) { $tag = "v3.2.0" }
 
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
             throw "Invalid tag '$tag'. Tag must match pattern ^v\d+\.\d+\.\d+$"
@@ -79,7 +79,7 @@ jobs:
         env:
           VERSION: ${{ steps.meta.outputs.ver }}
         run: |
-          $setupExe = "dist\release\DeskVerve-Setup-$($env:VERSION)-x64.exe"
+          $setupExe = "dist\release\PatchMate-Setup-$($env:VERSION)-x64.exe"
           .\chocolatey\make-package.ps1 -Version $env:VERSION -SetupExe $setupExe -OutDir dist\release
 
       - name: Prepare Winget & Scoop Manifests
@@ -87,38 +87,38 @@ jobs:
         env:
           VERSION: ${{ steps.meta.outputs.ver }}
         run: |
-          $setupExe = "dist\release\DeskVerve-Setup-$($env:VERSION)-x64.exe"
-          .\tools\prepare_winget_release.ps1 -ExePath $setupExe -Version $env:VERSION -PackageId DeskVerve.Utility -AssetName "DeskVerve-Setup-$($env:VERSION)-x64.exe"
-          .\scoop\make-manifest.ps1 -Version $env:VERSION -ZipPath "dist\release\DeskVerve-Windows.zip"
-          Compress-Archive -Path "manifests\d\DeskVerve\Utility\$($env:VERSION)\*" -DestinationPath "dist\release\winget-manifests-$($env:VERSION).zip" -Force
+          $setupExe = "dist\release\PatchMate-Setup-$($env:VERSION)-x64.exe"
+          .\tools\prepare_winget_release.ps1 -ExePath $setupExe -Version $env:VERSION -PackageId PatchMate.PatchMate -AssetName "PatchMate-Setup-$($env:VERSION)-x64.exe"
+          .\scoop\make-manifest.ps1 -Version $env:VERSION -ZipPath "dist\release\PatchMate-Windows.zip"
+          Compress-Archive -Path "manifests\p\PatchMate\PatchMate\$($env:VERSION)\*" -DestinationPath "dist\release\winget-manifests-$($env:VERSION).zip" -Force
 
       - name: Upload Release Assets to GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: DeskVerve ${{ steps.meta.outputs.tag }}
+          name: PatchMate ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           body: |
-            ## Install DeskVerve ${{ steps.meta.outputs.tag }}
-            - **Installer (recommended)**: Download `DeskVerve-Setup-${{ steps.meta.outputs.ver }}-x64.exe` (or `DeskVerve-Setup.exe`) and approve elevation.
-            - **Portable**: Download `DeskVerve-Windows.zip`, extract all files, and run `DeskVerve.exe`.
+            ## Install PatchMate ${{ steps.meta.outputs.tag }}
+            - **Installer (recommended)**: Download `PatchMate-Setup-${{ steps.meta.outputs.ver }}-x64.exe` (or `PatchMate-Setup.exe`) and approve elevation.
+            - **Portable**: Download `PatchMate-Windows.zip`, extract all files, and run `PatchMate.exe`.
             - **PowerShell 1-liner**: `irm https://merchanthasan2.github.io/AudoChocolatey/install.ps1 | iex`
-            - **WinGet**: `winget install DeskVerve.Utility`
-            - **Chocolatey**: `choco install deskverve -y`
-            - **Scoop**: `scoop bucket add quantumstep https://github.com/merchanthasan2/scoop-bucket; scoop install deskverve`
-            - **Microsoft Store / Sideload**: `DeskVerve-${{ steps.meta.outputs.ver }}.msixbundle`
+            - **WinGet**: `winget install PatchMate.PatchMate`
+            - **Chocolatey**: `choco install patchmate -y`
+            - **Scoop**: `scoop bucket add quantumstep https://github.com/merchanthasan2/scoop-bucket; scoop install patchmate`
+            - **Microsoft Store / Sideload**: `PatchMate-${{ steps.meta.outputs.ver }}.msixbundle`
           files: |
-            dist/release/DeskVerve-Windows.zip
-            dist/release/DeskVerve-Windows.zip.sha256
-            dist/release/DeskVerve-Setup-*-x64.exe
-            dist/release/DeskVerve-Setup-*-x64.exe.sha256
-            dist/release/DeskVerve-Setup.exe
-            dist/release/DeskVerve-Setup.exe.sha256
-            dist/release/DeskVerve-*.msixbundle
-            dist/release/DeskVerve-*.msixbundle.sha256
-            dist/release/deskverve.*.nupkg
-            dist/release/deskverve.*.nupkg.sha256
+            dist/release/PatchMate-Windows.zip
+            dist/release/PatchMate-Windows.zip.sha256
+            dist/release/PatchMate-Setup-*-x64.exe
+            dist/release/PatchMate-Setup-*-x64.exe.sha256
+            dist/release/PatchMate-Setup.exe
+            dist/release/PatchMate-Setup.exe.sha256
+            dist/release/PatchMate-*.msixbundle
+            dist/release/PatchMate-*.msixbundle.sha256
+            dist/release/patchmate.*.nupkg
+            dist/release/patchmate.*.nupkg.sha256
             dist/release/winget-manifests-*.zip
-            scoop/deskverve.json
+            scoop/patchmate.json
           fail_on_unmatched_files: true

@@ -136,7 +136,7 @@ public sealed class AboutPage : UserControl
         startCard.Children.Add(_backgroundStatus);
         stack.Children.Add(Chrome.Card(startCard));
 
-        // 2. DeskVerve identity & real self-update card
+        // 2. PatchMate identity & real self-update card
         var identity = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -148,7 +148,7 @@ public sealed class AboutPage : UserControl
         var verStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         verStack.Children.Add(new TextBlock
         {
-            Text = $"DeskVerve {AppVersion.Label}",
+            Text = $"PatchMate {AppVersion.Label}",
             FontFamily = Chrome.Font,
             FontSize = Theme.SectionSize,
             FontWeight = FontWeights.SemiBold,
@@ -157,8 +157,8 @@ public sealed class AboutPage : UserControl
         verStack.Children.Add(Chrome.Caption("Quantum Step · Windows App SDK 1.8"));
         identity.Children.Add(verStack);
 
-        _updateStatus = Chrome.Line("Check GitHub Releases for newer official DeskVerve packages.");
-        _check = Chrome.Action("Check for DeskVerve updates");
+        _updateStatus = Chrome.Line("Check GitHub Releases for newer official PatchMate packages.");
+        _check = Chrome.Action("Check for PatchMate updates");
         _check.Click += async (_, _) => await CheckAsync().ConfigureAwait(true);
 
         _applyUpdate = Chrome.SecondaryButton("Download & Install Update");
@@ -311,7 +311,7 @@ public sealed class AboutPage : UserControl
     {
         if (taskEnabled)
         {
-            _startupStatus.Text = "Enabled — DeskVerve starts automatically when you sign in to Windows.";
+            _startupStatus.Text = "Enabled — PatchMate starts automatically when you sign in to Windows.";
             _startupStatus.Foreground = Theme.HealthyText;
         }
         else if (settings.StartWithWindowsEnabled)
@@ -419,13 +419,13 @@ public sealed class AboutPage : UserControl
     {
         var snapshot = _latestCheck;
         _applyUpdate.IsEnabled = false;
-        _updateStatus.Text = "Queued DeskVerve self-update in the activity bar below…";
+        _updateStatus.Text = "Queued PatchMate self-update in the activity bar below…";
         _updateStatus.Foreground = Theme.Muted;
 
         _services.Queue.Enqueue(
-            "deskverve-self-update",
+            "patchmate-self-update",
             ActionKind.Update,
-            $"DeskVerve {snapshot?.LatestTag ?? "Update"}",
+            $"PatchMate {snapshot?.LatestTag ?? "Update"}",
             async (progress, ct) =>
             {
                 var result = await _services.Update.ApplyUpdateAsync(

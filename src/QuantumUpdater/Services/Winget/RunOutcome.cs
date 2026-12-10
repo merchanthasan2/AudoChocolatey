@@ -21,7 +21,7 @@ public static class RunOutcome
     internal const string CancelledMessage = "The update was cancelled.";
 
     /// <summary>The text when the stop did not work. The next action waits.</summary>
-    internal const string StopIncompleteMessage = "DeskVerve could not stop the installer. The next action starts when it ends.";
+    internal const string StopIncompleteMessage = "PatchMate could not stop the installer. The next action starts when it ends.";
 
     /// <summary>The text when the time limit ended the action.</summary>
     internal const string TimedOutMessage = "The update took too long and was stopped.";

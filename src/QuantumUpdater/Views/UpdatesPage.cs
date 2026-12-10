@@ -382,7 +382,7 @@ public sealed class UpdatesPage : Grid
 
         var ok = await ConfirmDialog.ShowAsync(XamlRoot, new ConfirmRequest(
             Title: $"Update {list.Count} apps?",
-            Body: "DeskVerve updates these apps one at a time. You can keep using DeskVerve while they update.",
+            Body: "PatchMate updates these apps one at a time. You can keep using PatchMate while they update.",
             Apps: list.Select(e => new ConfirmApp(e.Name, e.AvailableVersion)).ToList(),
             Note: "Some apps close while they update. Save your work in these apps first.",
             MainButton: "Update all",
@@ -407,7 +407,7 @@ public sealed class UpdatesPage : Grid
 
         var ok = await ConfirmDialog.ShowAsync(XamlRoot, new ConfirmRequest(
             Title: $"Update {list.Count} selected apps?",
-            Body: "DeskVerve updates these apps sequentially to prevent Windows Installer conflicts.",
+            Body: "PatchMate updates these apps sequentially to prevent Windows Installer conflicts.",
             Apps: list.Select(e => new ConfirmApp(e.Name, e.AvailableVersion)).ToList(),
             Note: "Some apps close while they update. Save your work first.",
             MainButton: "Update selected",

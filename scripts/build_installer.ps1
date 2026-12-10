@@ -1,8 +1,8 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Publishes DeskVerve WinUI (self-contained, Release, win-x64),
-  builds DeskVerve-Windows.zip, compiles Inno Setup (DeskVerve-Setup-<version>-x64.exe),
+  Publishes PatchMate WinUI (self-contained, Release, win-x64),
+  builds PatchMate-Windows.zip, compiles Inno Setup (PatchMate-Setup-<version>-x64.exe),
   and writes SHA256 checksums to dist\release\.
 #>
 [CmdletBinding()]
@@ -18,7 +18,7 @@ $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $Csproj = Join-Path $RepoRoot "src\QuantumUpdater\QuantumUpdater.csproj"
 $PublishDir = Join-Path $RepoRoot "dist\QuantumUpdater-WinUI"
 $ReleaseDir = Join-Path $RepoRoot "dist\release"
-$IssFile = Join-Path $RepoRoot "installer\DeskVerve.iss"
+$IssFile = Join-Path $RepoRoot "installer\PatchMate.iss"
 
 function Get-Sha256Hex([string]$filePath) {
   $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -38,14 +38,14 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
   $xml = [xml](Get-Content -LiteralPath $Csproj)
   $Version = $xml.Project.PropertyGroup.Version | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1
   if (-not $Version) {
-    $Version = "3.0.0"
+    $Version = "3.2.0"
   }
 }
 $ver = $Version.TrimStart("v")
-Write-Host "Building DeskVerve version: $ver ($Configuration, $Runtime)"
+Write-Host "Building PatchMate version: $ver ($Configuration, $Runtime)"
 
 # 2. Stop running processes
-$running = Get-Process -Name "DeskVerve", "QuantumUpdater" -ErrorAction SilentlyContinue
+$running = Get-Process -Name "PatchMate", "DeskVerve", "QuantumUpdater" -ErrorAction SilentlyContinue
 if ($running) {
   Write-Host "Stopping running process(es)..."
   foreach ($proc in $running) {
@@ -70,16 +70,16 @@ finally {
   Pop-Location
 }
 
-$exePath = Join-Path $PublishDir "DeskVerve.exe"
+$exePath = Join-Path $PublishDir "PatchMate.exe"
 if (-not (Test-Path -LiteralPath $exePath)) {
-  throw "DeskVerve.exe not found after publish: $exePath"
+  throw "PatchMate.exe not found after publish: $exePath"
 }
 
 # 4. Prepare Release output directory
 New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
 
-# 5. Create DeskVerve-Windows.zip (portable)
-$zipPath = Join-Path $ReleaseDir "DeskVerve-Windows.zip"
+# 5. Create PatchMate-Windows.zip (portable)
+$zipPath = Join-Path $ReleaseDir "PatchMate-Windows.zip"
 Write-Host "Creating portable archive: $zipPath..."
 if (Test-Path -LiteralPath $zipPath) {
   Remove-Item -LiteralPath $zipPath -Force
@@ -116,7 +116,7 @@ Write-Host "Found Inno Setup compiler: $iscc"
 
 # 7. Compile Inno Setup installer
 Write-Host "Compiling setup installer with Inno Setup..."
-$setupBaseName = "DeskVerve-Setup-$ver-x64"
+$setupBaseName = "PatchMate-Setup-$ver-x64"
 $expectedSetupExe = Join-Path $ReleaseDir "$setupBaseName.exe"
 if (Test-Path -LiteralPath $expectedSetupExe) {
   Remove-Item -LiteralPath $expectedSetupExe -Force
@@ -135,7 +135,7 @@ $setupHash = Get-Sha256Hex -filePath $expectedSetupExe
 Set-Content -LiteralPath "$expectedSetupExe.sha256" -Value $setupHash -Encoding ascii
 
 # Stable-name latest setup binary (matches NetSpeedBoss-Setup.exe convention)
-$stableSetupExe = Join-Path $ReleaseDir "DeskVerve-Setup.exe"
+$stableSetupExe = Join-Path $ReleaseDir "PatchMate-Setup.exe"
 Copy-Item -LiteralPath $expectedSetupExe -Destination $stableSetupExe -Force
 Set-Content -LiteralPath "$stableSetupExe.sha256" -Value $setupHash -Encoding ascii
 

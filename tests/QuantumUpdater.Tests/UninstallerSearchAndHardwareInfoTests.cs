@@ -176,7 +176,7 @@ public class UninstallerSearchAndHardwareInfoTests
         var text = HardwareInfoService.FormatFullTextReport(report);
         var json = HardwareInfoService.FormatJsonReport(report);
 
-        Assert.Contains("DeskVerve System Information Report", text);
+        Assert.Contains("PatchMate System Information Report", text);
         Assert.Contains("Processor (CPU)", text);
         Assert.Contains("Memory (RAM)", text);
         Assert.Contains("Graphics (GPU)", text);

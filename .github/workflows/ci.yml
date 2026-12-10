@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   winui-build-and-test:
-    name: DeskVerve WinUI Build & Test
+    name: PatchMate WinUI Build & Test
     runs-on: windows-latest
     steps:
       - name: Checkout Code
@@ -40,7 +40,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build DeskVerve WinUI App
+      - name: Build PatchMate WinUI App
         shell: pwsh
         run: |
           dotnet build src\QuantumUpdater\QuantumUpdater.csproj -c Release -r win-x64
