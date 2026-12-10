@@ -48,8 +48,8 @@ public sealed class MarketplacePage : Grid
         // Top section
         var top = new StackPanel { Spacing = 12, Margin = new Thickness(0, 0, 0, 14) };
         var headStack = new StackPanel { Spacing = 4 };
-        headStack.Children.Add(Chrome.Title("App Marketplace"));
-        headStack.Children.Add(Chrome.Caption("Curated essentials (including NetSpeedBoss via Scoop) plus full Winget, Store, Scoop, and Chocolatey search."));
+        headStack.Children.Add(Chrome.PageTitle("App Marketplace"));
+        headStack.Children.Add(Chrome.Caption("Curated essentials plus full Winget, Microsoft Store, Scoop & Chocolatey search."));
         top.Children.Add(headStack);
 
         // Big Search Bar
@@ -60,9 +60,10 @@ public sealed class MarketplacePage : Grid
             MaxWidth = 760,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = Theme.Card,
+            Foreground = Theme.Text,
             BorderBrush = Theme.Accent,
             BorderThickness = new Thickness(1, 1, 1, 2),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = Theme.RadiusSmall,
             FontFamily = Chrome.Font,
             FontSize = 15,
         };
@@ -274,18 +275,7 @@ public sealed class MarketplacePage : Grid
     private void AddCategoryPill(string id, string title)
     {
         bool active = string.Equals(_activeCategory, id, StringComparison.OrdinalIgnoreCase);
-        var btn = new Button
-        {
-            Content = title,
-            Background = active ? Theme.AccentChip : Theme.Card,
-            Foreground = active ? Theme.Text : Theme.Muted,
-            BorderBrush = active ? Theme.Accent : Theme.Stroke,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(16),
-            Padding = new Thickness(12, 4, 12, 4),
-            FontFamily = Chrome.Font,
-            FontSize = 13,
-        };
+        var btn = Chrome.PillButton(title, active);
         btn.Click += (_, _) =>
         {
             _activeCategory = id;
@@ -406,7 +396,7 @@ public sealed class MarketplacePage : Grid
             card.CancelRequested += id => _services.Queue.Cancel(id);
             card.Selected += clicked => OpenItemInDetails(clicked);
 
-            BindIcon(card.Icon, item.CatalogId, item.Homepage);
+            BindIcon(card.Icon, item.CatalogId, item.Homepage, item.Name);
 
             Grid.SetRow(card, i / 4);
             Grid.SetColumn(card, i % 4);
@@ -578,7 +568,7 @@ public sealed class MarketplacePage : Grid
 
         var icon = new AppIcon(32);
         icon.Show("catalog:" + item.CatalogId, item.Name);
-        BindIcon(icon, item.CatalogId, item.Homepage);
+        BindIcon(icon, item.CatalogId, item.Homepage, item.Name);
         Grid.SetColumn(icon, 0);
         row.Children.Add(icon);
 
@@ -657,20 +647,20 @@ public sealed class MarketplacePage : Grid
     {
         _selectedItem = item;
         _detailsPanel.ShowItem(item, null);
-        BindIcon(_detailsPanel.Icon, item.CatalogId, item.Homepage, size: 64);
+        BindIcon(_detailsPanel.Icon, item.CatalogId, item.Homepage, item.Name, size: 64);
 
         var details = await _services.Catalog.GetDetailsAsync(item.CatalogId, token).ConfigureAwait(true);
         if (details is not null && _selectedItem?.CatalogId == item.CatalogId)
         {
             _detailsPanel.ShowItem(item, details);
-            BindIcon(_detailsPanel.Icon, item.CatalogId, details.Homepage ?? item.Homepage, size: 64);
+            BindIcon(_detailsPanel.Icon, item.CatalogId, details.Homepage ?? item.Homepage, item.Name, size: 64);
         }
     }
 
-    private void BindIcon(AppIcon icon, string catalogId, string? fallbackHomepage = null, int size = 48)
+    private void BindIcon(AppIcon icon, string catalogId, string? fallbackHomepage = null, string? appName = null, int size = 48)
     {
         int ticket = icon.CurrentTicket;
-        var installed = _services.InstalledApps.FindByCatalogId(catalogId);
+        var installed = _services.InstalledApps.FindByCatalogIdOrName(catalogId, appName);
         var cached = (installed is not null ? _services.Icons.TryGetCachedPath(installed.Key) : null)
             ?? _services.Icons.TryGetCachedPath("catalog:" + catalogId);
         if (cached is not null)

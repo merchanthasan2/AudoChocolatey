@@ -171,6 +171,57 @@ public sealed class UpdatesCatalog
         RaiseChanged();
     }
 
+    /// <summary>Removes an uninstalled app from available updates and today's completed list.</summary>
+    public void RemoveCandidate(string? catalogId, string? name = null)
+    {
+        if (string.IsNullOrWhiteSpace(catalogId) && string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        bool changed = false;
+        lock (_gate)
+        {
+            var nextCandidates = _candidates.Where(c => !MatchesRemoved(c.CatalogId, c.Name, catalogId, name)).ToList();
+            if (nextCandidates.Count != _candidates.Count)
+            {
+                _candidates = nextCandidates;
+                changed = true;
+            }
+
+            int removedToday = _updatedToday.RemoveAll(r => MatchesRemoved(r.CatalogId, r.Name, catalogId, name));
+            if (removedToday > 0)
+            {
+                changed = true;
+            }
+
+            if (changed)
+            {
+                _entries = UpdatesGrouping.Build(_candidates, _updatedToday, _now());
+                SaveLocked();
+            }
+        }
+
+        if (changed)
+        {
+            RaiseChanged();
+        }
+    }
+
+    private static bool MatchesRemoved(string? entryId, string? entryName, string? catalogId, string? name)
+    {
+        if (!string.IsNullOrWhiteSpace(catalogId)
+            && !string.IsNullOrWhiteSpace(entryId)
+            && string.Equals(entryId, catalogId, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(name)
+            && !string.IsNullOrWhiteSpace(entryName)
+            && string.Equals(entryName.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<IReadOnlyList<UpgradeEntry>> RunRefreshAsync(
         IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken)

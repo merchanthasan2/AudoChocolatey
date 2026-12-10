@@ -13,7 +13,7 @@ public sealed record FetchedBytes(byte[] Data, string ContentType, string Extens
 /// </summary>
 public sealed class SafeIconFetcher : IDisposable
 {
-    public const int MaxImageBytes = 256 * 1024;
+    public const int MaxImageBytes = 1024 * 1024;
     public const int MaxPageBytes = 512 * 1024;
     private const int MaxRedirects = 3;
 

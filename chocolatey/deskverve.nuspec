@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>deskverve</id>
+    <version>3.1.0</version>
+    <packageSourceUrl>https://github.com/merchanthasan2/AudoChocolatey</packageSourceUrl>
+    <owners>Quantum Step</owners>
+    <title>DeskVerve</title>
+    <authors>Quantum Step</authors>
+    <projectUrl>https://github.com/merchanthasan2/AudoChocolatey</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/merchanthasan2/AudoChocolatey/channel/windows/brand/png/desk-verve-emblem-256.png</iconUrl>
+    <copyright>© 2026 Quantum Step</copyright>
+    <licenseUrl>https://raw.githubusercontent.com/merchanthasan2/AudoChocolatey/channel/windows/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/merchanthasan2/AudoChocolatey</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/merchanthasan2/AudoChocolatey/issues</bugTrackerUrl>
+    <releaseNotes>https://github.com/merchanthasan2/AudoChocolatey/releases/tag/v3.1.0</releaseNotes>
+    <tags>deskverve updater winget scoop chocolatey msstore system-info cleanup quantum-step</tags>
+    <summary>DeskVerve keeps your Windows apps up to date across WinGet, Microsoft Store, Scoop, and Chocolatey.</summary>
+    <description>DeskVerve by Quantum Step is a fast, native WinUI 3 desktop software updater, multi-store app installer (WinGet, Microsoft Store, Scoop, Chocolatey), safe uninstaller, disk/cleanup toolkit, and CPU-Z style hardware info suite for Windows 10 and 11 (x64).</description>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

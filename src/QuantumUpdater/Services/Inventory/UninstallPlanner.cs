@@ -25,6 +25,9 @@ public sealed record UninstallEnvironment(
     string AppData,
     Func<string, bool> FileExists)
 {
+    public string UserProfile { get; init; } = string.Empty;
+    public string Temp { get; init; } = string.Empty;
+
     public static UninstallEnvironment Current { get; } = new(
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
@@ -32,7 +35,11 @@ public sealed record UninstallEnvironment(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        File.Exists);
+        File.Exists)
+    {
+        UserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        Temp = Path.GetTempPath().TrimEnd('\\'),
+    };
 }
 
 /// <summary>
@@ -114,8 +121,49 @@ public static class UninstallPlanner
                 SummaryText: "DeskVerve removes this app quietly using the Microsoft catalog.");
         }
 
+        return PlanNativeRoutes(app, env);
+    }
+
+    /// <summary>
+    /// Resolves a direct Store, MSI, or native uninstaller route bypassing Winget.
+    /// Used both for non-Winget apps and as an automatic fallback when Winget uninstall fails.
+    /// </summary>
+    public static UninstallPlan PlanNativeFallback(AppEntry app, UninstallEnvironment? env = null)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        env ??= UninstallEnvironment.Current;
+
+        if (app.IsProtected)
+        {
+            return Refused(UninstallRoute.None, "This app is protected by Windows.", "Protected by Windows.");
+        }
+
+        return PlanNativeRoutes(app, env);
+    }
+
+    /// <summary>
+    /// If <see cref="AppEntry.QuietUninstallString"/> failed, tries <see cref="AppEntry.UninstallString"/> if distinct.
+    /// </summary>
+    public static UninstallPlan? PlanAlternativeCommand(AppEntry app, UninstallEnvironment? env = null)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        env ??= UninstallEnvironment.Current;
+        if (app.IsProtected
+            || string.IsNullOrWhiteSpace(app.QuietUninstallString)
+            || string.IsNullOrWhiteSpace(app.UninstallString)
+            || string.Equals(app.QuietUninstallString.Trim(), app.UninstallString.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var alt = PlanFromCommand(app, app.UninstallString, env);
+        return alt.CanRun ? alt : null;
+    }
+
+    private static UninstallPlan PlanNativeRoutes(AppEntry app, UninstallEnvironment env)
+    {
         // 2. Store / MSIX app
-        if (app.Source == AppSource.MicrosoftStore && !string.IsNullOrWhiteSpace(app.StoreFullName))
+        if (!string.IsNullOrWhiteSpace(app.StoreFullName))
         {
             return new UninstallPlan(
                 CanRun: true,
@@ -145,21 +193,43 @@ public static class UninstallPlanner
         }
 
         // 4. Own uninstaller (QuietUninstallString first, then UninstallString)
-        string? raw = !string.IsNullOrWhiteSpace(app.QuietUninstallString)
-            ? app.QuietUninstallString
-            : app.UninstallString;
-        if (string.IsNullOrWhiteSpace(raw))
+        if (!string.IsNullOrWhiteSpace(app.QuietUninstallString))
+        {
+            var quiet = PlanFromCommand(app, app.QuietUninstallString, env);
+            if (quiet.CanRun)
+            {
+                return quiet;
+            }
+
+            if (!string.IsNullOrWhiteSpace(app.UninstallString))
+            {
+                var interactive = PlanFromCommand(app, app.UninstallString, env);
+                if (interactive.CanRun)
+                {
+                    return interactive;
+                }
+            }
+
+            return quiet;
+        }
+
+        if (string.IsNullOrWhiteSpace(app.UninstallString))
         {
             return Refused(UninstallRoute.None, "No safe uninstaller was found. Open Windows Settings to remove it.", "Missing uninstall string.");
         }
 
+        return PlanFromCommand(app, app.UninstallString, env);
+    }
+
+    private static UninstallPlan PlanFromCommand(AppEntry app, string raw, UninstallEnvironment env)
+    {
         if (!TrySplitCommand(raw.Trim(), out string exe, out List<string> args))
         {
             return Refused(UninstallRoute.None, "Open Windows Settings to remove this app.", "Could not parse uninstall string.");
         }
 
         exe = ExpandKnownEnv(exe, env);
-        if (!Path.IsPathFullyQualified(exe) || !env.FileExists(exe))
+        if (!Path.IsPathFullyQualified(exe) || exe.StartsWith(@"\\", StringComparison.Ordinal) || !env.FileExists(exe))
         {
             return Refused(UninstallRoute.None, "Open Windows Settings to remove this app.", "Uninstaller executable was not found.");
         }
@@ -171,13 +241,15 @@ public static class UninstallPlanner
         }
 
         bool isUser = app.RegistryRef?.Hive == RegistryHive.CurrentUser;
-        if (!IsAllowedFolder(exe, isUser, env))
+        if (!IsAllowedFolder(exe, app, isUser, env))
         {
             return Refused(UninstallRoute.None, "Open Windows Settings to remove this app.", "Uninstaller is outside allowed app folders.");
         }
 
-        foreach (var arg in args)
+        var expandedArgs = new List<string>(args.Count);
+        foreach (var rawArg in args)
         {
+            var arg = ExpandKnownEnv(rawArg, env);
             foreach (var bad in ForbiddenArgTokens)
             {
                 if (arg.Contains(bad, StringComparison.OrdinalIgnoreCase))
@@ -185,13 +257,14 @@ public static class UninstallPlanner
                     return Refused(UninstallRoute.None, "Open Windows Settings to remove this app.", "Uninstall arguments contain blocked characters.");
                 }
             }
+            expandedArgs.Add(arg);
         }
 
         return new UninstallPlan(
             CanRun: true,
             Route: UninstallRoute.OwnUninstaller,
             Program: exe,
-            Arguments: args,
+            Arguments: expandedArgs,
             RunAsNormalUser: isUser,
             CatalogId: null,
             StoreFullName: null,
@@ -221,17 +294,53 @@ public static class UninstallPlanner
         return null;
     }
 
-    private static bool IsAllowedFolder(string exe, bool isUser, UninstallEnvironment env)
+    private static bool IsAllowedFolder(string exe, AppEntry app, bool isUser, UninstallEnvironment env)
     {
-        if (isUser)
+        if (exe.StartsWith(@"\\", StringComparison.Ordinal))
         {
-            return IsUnder(exe, env.LocalAppData) || IsUnder(exe, env.AppData);
+            return false;
         }
 
-        return IsUnder(exe, env.ProgramFiles)
-            || IsUnder(exe, env.ProgramFilesX86)
-            || IsUnder(exe, Path.Combine(env.SystemRoot, "Installer"))
-            || IsUnder(exe, Path.Combine(env.ProgramData, "Package Cache"));
+        if (isUser)
+        {
+            if (IsUnder(exe, env.LocalAppData)
+                || IsUnder(exe, env.AppData)
+                || (!string.IsNullOrWhiteSpace(env.UserProfile) && IsUnder(exe, Path.Combine(env.UserProfile, "Programs")))
+                || (!string.IsNullOrWhiteSpace(env.UserProfile) && IsUnder(exe, Path.Combine(env.UserProfile, "scoop"))))
+            {
+                return true;
+            }
+        }
+        else
+        {
+            if (IsUnder(exe, env.ProgramFiles)
+                || IsUnder(exe, env.ProgramFilesX86)
+                || IsUnder(exe, Path.Combine(env.SystemRoot, "Installer"))
+                || IsUnder(exe, env.ProgramData)
+                || IsUnder(exe, env.LocalAppData)
+                || IsUnder(exe, env.AppData))
+            {
+                return true;
+            }
+        }
+
+        // Allow custom install directories registered in InstallLocation (e.g. D:\Games\..., C:\Tools\...)
+        // provided InstallLocation isn't inside Downloads, Temp, or Windows system binaries.
+        if (!string.IsNullOrWhiteSpace(app.InstallLocation))
+        {
+            var loc = ExpandKnownEnv(app.InstallLocation.Trim().Trim('"'), env);
+            if (Path.IsPathFullyQualified(loc)
+                && !loc.StartsWith(@"\\", StringComparison.Ordinal)
+                && !IsUnder(loc, env.SystemRoot)
+                && (string.IsNullOrWhiteSpace(env.Temp) || !IsUnder(loc, env.Temp))
+                && (string.IsNullOrWhiteSpace(env.UserProfile) || !IsUnder(loc, Path.Combine(env.UserProfile, "Downloads")))
+                && IsUnder(exe, loc))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsUnder(string candidate, string root)
@@ -248,7 +357,7 @@ public static class UninstallPlanner
 
     private static string ExpandKnownEnv(string path, UninstallEnvironment env)
     {
-        return path
+        var expanded = path
             .Replace("%ProgramFiles%", env.ProgramFiles, StringComparison.OrdinalIgnoreCase)
             .Replace("%ProgramFiles(x86)%", env.ProgramFilesX86, StringComparison.OrdinalIgnoreCase)
             .Replace("%SystemRoot%", env.SystemRoot, StringComparison.OrdinalIgnoreCase)
@@ -256,6 +365,20 @@ public static class UninstallPlanner
             .Replace("%ProgramData%", env.ProgramData, StringComparison.OrdinalIgnoreCase)
             .Replace("%LocalAppData%", env.LocalAppData, StringComparison.OrdinalIgnoreCase)
             .Replace("%AppData%", env.AppData, StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(env.UserProfile))
+        {
+            expanded = expanded.Replace("%UserProfile%", env.UserProfile, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (!string.IsNullOrWhiteSpace(env.Temp))
+        {
+            expanded = expanded
+                .Replace("%Temp%", env.Temp, StringComparison.OrdinalIgnoreCase)
+                .Replace("%Tmp%", env.Temp, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return expanded;
     }
 
     internal static bool TrySplitCommand(string command, out string program, out List<string> args)

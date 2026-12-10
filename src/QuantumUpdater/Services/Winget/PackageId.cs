@@ -12,9 +12,22 @@ public static class PackageId
         @"^[A-Za-z0-9][A-Za-z0-9._+-]{0,180}\z",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly Regex SearchQueryPattern = new(
+        @"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}\z",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private const int LocalMaxLength = 400;
+    private const int SearchQueryMaxLength = 80;
     private const char Ellipsis = '…';
     private const string LocalForbidden = "\"<>|";
+
+    /// <summary>True when the text is a safe winget search query or tag (ASCII, non-flag-prefixed, max 80 chars).</summary>
+    public static bool IsValidSearchQuery(string? text)
+    {
+        return !string.IsNullOrEmpty(text)
+            && text.Length <= SearchQueryMaxLength
+            && SearchQueryPattern.IsMatch(text);
+    }
 
     /// <summary>True when the id is a catalog id that may be used for an action.</summary>
     public static bool IsCatalogId(string? id)

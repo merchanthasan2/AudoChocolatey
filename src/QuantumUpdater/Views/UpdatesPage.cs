@@ -42,6 +42,7 @@ public sealed class UpdatesPage : Grid
     private readonly HashSet<string> _selectedKeys = new(StringComparer.OrdinalIgnoreCase);
     private UpdatesSort _sort = UpdatesSort.Name;
     private UpdatesViewResult? _latestView;
+    private bool _isFullRefreshing;
 
     public UpdatesPage(AppServices services)
     {
@@ -78,13 +79,13 @@ public sealed class UpdatesPage : Grid
         subRow.Children.Add(_checkingText);
 
         var leftHead = new StackPanel { Spacing = 4 };
-        leftHead.Children.Add(Chrome.Title("Updates & Health"));
+        leftHead.Children.Add(Chrome.PageTitle("Updates & Health"));
         leftHead.Children.Add(subRow);
         Grid.SetColumn(leftHead, 0);
         headerGrid.Children.Add(leftHead);
 
         _checkAgain = Chrome.SecondaryButton("Check again");
-        _checkAgain.Click += async (_, _) => await _services.Updates.RefreshAsync().ConfigureAwait(true);
+        _checkAgain.Click += async (_, _) => await RefreshAsync().ConfigureAwait(true);
 
         _updateAll = Chrome.Action("Update all (0)");
         _updateAll.FontWeight = FontWeights.SemiBold;
@@ -191,18 +192,8 @@ public sealed class UpdatesPage : Grid
         Grid.SetRow(toolbarCard, 2);
         Children.Add(toolbarCard);
 
-        // 4. State banner + Microsoft Store strip (D5)
+        // 4. Error / empty-state banner (Store updates blurb removed)
         _stateBannerText = Chrome.Line("", Theme.Muted);
-        var storeBtn = Chrome.GhostButton("Open Microsoft Store");
-        storeBtn.Click += async (_, _) => await Launcher.LaunchUriAsync(new Uri("ms-windows-store://downloadsAndUpdates"));
-
-        var bannerGrid = new Grid { ColumnSpacing = 12 };
-        bannerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bannerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(_stateBannerText, 0);
-        Grid.SetColumn(storeBtn, 1);
-        bannerGrid.Children.Add(_stateBannerText);
-        bannerGrid.Children.Add(storeBtn);
 
         _stateBanner = new Border
         {
@@ -212,7 +203,8 @@ public sealed class UpdatesPage : Grid
             CornerRadius = Theme.RadiusLarge,
             Padding = new Thickness(14, 10, 14, 10),
             Margin = new Thickness(0, 0, 0, 10),
-            Child = bannerGrid,
+            Visibility = Visibility.Collapsed,
+            Child = _stateBannerText,
         };
         Grid.SetRow(_stateBanner, 3);
         Children.Add(_stateBanner);
@@ -258,7 +250,30 @@ public sealed class UpdatesPage : Grid
 
     public void FocusSearch() => _filterBox.Focus(FocusState.Programmatic);
 
-    public Task RefreshAsync() => _services.Updates.RefreshAsync();
+    public async Task RefreshAsync()
+    {
+        if (_isFullRefreshing)
+        {
+            return;
+        }
+
+        _isFullRefreshing = true;
+        _checkAgain.IsEnabled = false;
+        _checkingSpinner.Visibility = Visibility.Visible;
+        _checkingSpinner.IsActive = true;
+        _checkingText.Text = "Running complete refresh (updates, installed apps, icons & drives)…";
+        _checkingText.Visibility = Visibility.Visible;
+        try
+        {
+            await _services.RefreshAllAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            _isFullRefreshing = false;
+            _checkingText.Text = "Checking for new updates";
+            RebuildList();
+        }
+    }
 
     private void OnCatalogOrQueueChanged() => RebuildList();
 
@@ -278,7 +293,7 @@ public sealed class UpdatesPage : Grid
         _latestView = view;
 
         // Header status
-        bool checking = _services.Updates.IsChecking;
+        bool checking = _isFullRefreshing || _services.Updates.IsChecking;
         _checkAgain.IsEnabled = !checking;
         _checkingSpinner.IsActive = checking;
         _checkingSpinner.Visibility = checking ? Visibility.Visible : Visibility.Collapsed;
@@ -315,23 +330,24 @@ public sealed class UpdatesPage : Grid
         _updateSelected.Visibility = view.SelectedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         _selectAll.IsChecked = view.TotalActionableCount > 0 && view.SelectedCount == view.TotalActionableCount;
 
-        // Banner
+        // Banner: show only scan errors or all-up-to-date confirmation
         if (!string.IsNullOrEmpty(_services.Updates.Error))
         {
             _stateBannerText.Text = _services.Updates.Error + (_services.Updates.SavedAt is DateTimeOffset s
                 ? $" (Showing saved scan from {s.ToLocalTime():HH:mm})"
                 : "");
             _stateBannerText.Foreground = Theme.CriticalText;
+            _stateBanner.Visibility = Visibility.Visible;
         }
         else if (view.TotalActionableCount == 0 && view.UpdatedTodayCount == 0)
         {
-            _stateBannerText.Text = "All catalog apps are up to date. Microsoft Store apps update in the Microsoft Store.";
+            _stateBannerText.Text = "All apps are up to date.";
             _stateBannerText.Foreground = Theme.HealthyText;
+            _stateBanner.Visibility = Visibility.Visible;
         }
         else
         {
-            _stateBannerText.Text = "Microsoft Store apps get their updates from the Microsoft Store.";
-            _stateBannerText.Foreground = Theme.TextSecondary;
+            _stateBanner.Visibility = Visibility.Collapsed;
         }
 
         _list.SetItems(view.Items);
@@ -466,7 +482,7 @@ public sealed class UpdatesPage : Grid
 
     private void BindRowIcon(AppRow row, AppRowModel model)
     {
-        var installed = _services.InstalledApps.FindByCatalogId(model.Key);
+        var installed = _services.InstalledApps.FindByCatalogIdOrName(model.Key, model.Name);
         string iconKey = installed?.Key ?? ("catalog:" + model.Key);
         int ticket = row.Icon.CurrentTicket;
 
@@ -474,7 +490,7 @@ public sealed class UpdatesPage : Grid
             ?? _services.Icons.TryGetCachedPath("catalog:" + model.Key);
         if (cached is not null)
         {
-            var img = IconService.LoadImageSource(cached, 32);
+            var img = IconService.LoadImageSource(cached, 48);
             if (img is not null)
             {
                 row.Icon.SetImage(ticket, img);
@@ -491,7 +507,7 @@ public sealed class UpdatesPage : Grid
 
             _services.Post(() =>
             {
-                var img = IconService.LoadImageSource(resolved, 32);
+                var img = IconService.LoadImageSource(resolved, 48);
                 if (img is not null)
                 {
                     row.Icon.SetImage(ticket, img);

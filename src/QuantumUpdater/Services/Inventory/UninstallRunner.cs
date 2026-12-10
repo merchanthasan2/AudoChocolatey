@@ -4,6 +4,7 @@ using QuantumUpdater.Models;
 using QuantumUpdater.Services.Chocolatey;
 using QuantumUpdater.Services.Elevation;
 using QuantumUpdater.Services.Scoop;
+using QuantumUpdater.Services.Updates;
 using QuantumUpdater.Services.Winget;
 
 namespace QuantumUpdater.Services.Inventory;
@@ -21,6 +22,8 @@ public sealed class UninstallRunner
     private readonly Func<string, bool, Task>? _reportActivity;
     private readonly ScoopService? _scoop;
     private readonly ChocolateyService? _choco;
+    private readonly UpdatesCatalog? _updates;
+    private readonly WingetReader? _reader;
 
     public UninstallRunner(
         ActionQueue queue,
@@ -28,7 +31,9 @@ public sealed class UninstallRunner
         InstalledCatalog catalog,
         Func<string, bool, Task>? reportActivity = null,
         ScoopService? scoop = null,
-        ChocolateyService? choco = null)
+        ChocolateyService? choco = null,
+        UpdatesCatalog? updates = null,
+        WingetReader? reader = null)
     {
         _queue = queue ?? throw new ArgumentNullException(nameof(queue));
         _wingetInstalled = wingetInstalled ?? throw new ArgumentNullException(nameof(wingetInstalled));
@@ -36,6 +41,8 @@ public sealed class UninstallRunner
         _reportActivity = reportActivity;
         _scoop = scoop;
         _choco = choco;
+        _updates = updates;
+        _reader = reader;
     }
 
     public QueuedAction Enqueue(AppEntry app, UninstallPlan plan)
@@ -62,39 +69,46 @@ public sealed class UninstallRunner
         }
 
         progress.Report(new ActionProgress("Removing", null));
-        ActionResult result;
+        ActionResult result = await RunPlanAsync(plan, token).ConfigureAwait(false);
 
-        switch (plan.Route)
+        // If Winget failed (and not cancelled), fall back automatically to Store / MSI / native uninstaller.
+        if (!result.Success && !token.IsCancellationRequested && plan.Route == UninstallRoute.Winget)
         {
-            case UninstallRoute.Winget when !string.IsNullOrEmpty(plan.CatalogId):
-                result = await _wingetInstalled.UninstallAsync(plan.CatalogId, token).ConfigureAwait(false);
-                break;
+            var nativeFallback = UninstallPlanner.PlanNativeFallback(app);
+            if (nativeFallback.CanRun)
+            {
+                progress.Report(new ActionProgress("Trying app uninstaller", null));
+                result = await RunPlanAsync(nativeFallback, token).ConfigureAwait(false);
+                plan = nativeFallback;
+            }
+        }
 
-            case UninstallRoute.Scoop when !string.IsNullOrEmpty(plan.CatalogId) && _scoop is not null:
-                result = await _scoop.UninstallAsync(plan.CatalogId, token).ConfigureAwait(false);
-                break;
-
-            case UninstallRoute.Chocolatey when !string.IsNullOrEmpty(plan.CatalogId) && _choco is not null:
-                result = await _choco.UninstallAsync(plan.CatalogId, token).ConfigureAwait(false);
-                break;
-
-            case UninstallRoute.Store when !string.IsNullOrEmpty(plan.StoreFullName):
-                result = await RemoveStoreAppAsync(plan.StoreFullName, token).ConfigureAwait(false);
-                break;
-
-            case UninstallRoute.Msi:
-            case UninstallRoute.OwnUninstaller:
-                result = await RunNativeUninstallerAsync(plan, token).ConfigureAwait(false);
-                break;
-
-            default:
-                result = RunOutcome.NotStarted(plan.SummaryText);
-                break;
+        // If QuietUninstallString failed (and not cancelled), try interactive UninstallString before failing.
+        if (!result.Success && !token.IsCancellationRequested && plan.Route == UninstallRoute.OwnUninstaller)
+        {
+            var altPlan = UninstallPlanner.PlanAlternativeCommand(app);
+            if (altPlan is not null
+                && (!string.Equals(altPlan.Program, plan.Program, StringComparison.OrdinalIgnoreCase)
+                    || !altPlan.Arguments.SequenceEqual(plan.Arguments, StringComparer.Ordinal)))
+            {
+                progress.Report(new ActionProgress("Opening app uninstaller", null));
+                result = await RunPlanAsync(altPlan, token).ConfigureAwait(false);
+            }
         }
 
         if (result.Success)
         {
+            _reader?.InvalidateLocalCatalog();
             _catalog.RemoveEntry(app.Key);
+            _updates?.RemoveCandidate(app.CatalogId, app.Name);
+            _ = Task.Run(async () =>
+            {
+                await _catalog.RefreshAsync(cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                if (_updates is not null)
+                {
+                    await _updates.RefreshAsync(cancellationToken: CancellationToken.None).ConfigureAwait(false);
+                }
+            });
         }
 
         if (_reportActivity is not null && !token.IsCancellationRequested)
@@ -112,33 +126,104 @@ public sealed class UninstallRunner
         return new ActionOutcome(result.Success, result.Text, result.StillRunning);
     }
 
+    private Task<ActionResult> RunPlanAsync(UninstallPlan plan, CancellationToken token)
+    {
+        return plan.Route switch
+        {
+            UninstallRoute.Winget when !string.IsNullOrEmpty(plan.CatalogId) =>
+                _wingetInstalled.UninstallAsync(plan.CatalogId, token),
+            UninstallRoute.Scoop when !string.IsNullOrEmpty(plan.CatalogId) && _scoop is not null =>
+                _scoop.UninstallAsync(plan.CatalogId, token),
+            UninstallRoute.Chocolatey when !string.IsNullOrEmpty(plan.CatalogId) && _choco is not null =>
+                _choco.UninstallAsync(plan.CatalogId, token),
+            UninstallRoute.Store when !string.IsNullOrEmpty(plan.StoreFullName) =>
+                RemoveStoreAppAsync(plan.StoreFullName, token),
+            UninstallRoute.Msi or UninstallRoute.OwnUninstaller =>
+                RunNativeUninstallerAsync(plan, token),
+            _ => Task.FromResult(RunOutcome.NotStarted(plan.SummaryText)),
+        };
+    }
+
     private static async Task<ActionResult> RemoveStoreAppAsync(string fullName, CancellationToken token)
+    {
+        var pm = new PackageManager();
+        var first = await TryRemoveStoreOnceAsync(pm, fullName, RemovalOptions.None, token).ConfigureAwait(false);
+        if (first.Success || token.IsCancellationRequested)
+        {
+            return first.Result;
+        }
+
+        // Provisioned / machine-wide Store apps often fail per-user removal under an elevated token.
+        if (StoreRemovalRules.ShouldRetryAllUsers(first.HResult))
+        {
+            var allUsers = await TryRemoveStoreOnceAsync(pm, fullName, RemovalOptions.RemoveForAllUsers, token).ConfigureAwait(false);
+            if (allUsers.Success || token.IsCancellationRequested)
+            {
+                return allUsers.Result;
+            }
+
+            if (allUsers.HResult == StoreRemovalRules.HResultPackageNotRegistered && !IsStorePackagePresent(pm, fullName))
+            {
+                return new ActionResult(true, false, false, "Removed.", null, null);
+            }
+
+            return allUsers.Result;
+        }
+
+        if (first.HResult == StoreRemovalRules.HResultPackageNotRegistered && !IsStorePackagePresent(pm, fullName))
+        {
+            return new ActionResult(true, false, false, "Removed.", null, null);
+        }
+
+        return first.Result;
+    }
+
+    private sealed record StoreAttempt(bool Success, int HResult, ActionResult Result);
+
+    private static async Task<StoreAttempt> TryRemoveStoreOnceAsync(
+        PackageManager pm,
+        string fullName,
+        RemovalOptions options,
+        CancellationToken token)
     {
         try
         {
-            var pm = new PackageManager();
-            var op = pm.RemovePackageAsync(fullName);
+            var op = options == RemovalOptions.None
+                ? pm.RemovePackageAsync(fullName)
+                : pm.RemovePackageAsync(fullName, options);
             var res = await op.AsTask(token).ConfigureAwait(false);
-            if (res.IsRegistered || !string.IsNullOrEmpty(res.ErrorText))
+
+            if (StoreRemovalRules.IsDeploymentSuccess(res.ExtendedErrorCode, res.ErrorText))
             {
-                return new ActionResult(
-                    false,
-                    false,
-                    false,
-                    string.IsNullOrWhiteSpace(res.ErrorText) ? "Store app could not be removed." : res.ErrorText,
-                    null,
-                    null);
+                return new StoreAttempt(true, 0, new ActionResult(true, false, false, "Removed.", null, null));
             }
 
-            return new ActionResult(true, false, false, "Removed.", null, null);
+            int hr = res.ExtendedErrorCode?.HResult ?? 0;
+            var msg = StoreRemovalRules.FormatError(hr, res.ErrorText);
+            return new StoreAttempt(false, hr, new ActionResult(false, false, false, msg, null, null));
         }
         catch (OperationCanceledException)
         {
-            return new ActionResult(false, false, false, "The removal was cancelled.", null, null);
+            return new StoreAttempt(false, 0, new ActionResult(false, false, false, "The removal was cancelled.", null, null));
         }
         catch (Exception ex)
         {
-            return new ActionResult(false, false, false, string.IsNullOrWhiteSpace(ex.Message) ? "Store app could not be removed." : ex.Message, null, null);
+            int hr = ex.InnerException?.HResult is int inner && inner != 0 ? inner : ex.HResult;
+            var msg = StoreRemovalRules.FormatError(hr, ex.Message);
+            return new StoreAttempt(false, hr, new ActionResult(false, false, false, msg, null, null));
+        }
+    }
+
+    private static bool IsStorePackagePresent(PackageManager pm, string fullName)
+    {
+        try
+        {
+            return pm.FindPackagesForUser(string.Empty).Any(p =>
+                string.Equals(p.Id.FullName, fullName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return true;
         }
     }
 
@@ -151,7 +236,8 @@ public sealed class UninstallRunner
 
         if (plan.RunAsNormalUser)
         {
-            var launch = await Task.Run(() => NormalUserLauncher.Launch(plan.Program, plan.Arguments), token).ConfigureAwait(false);
+            bool interactiveWindow = plan.Route == UninstallRoute.OwnUninstaller;
+            var launch = await Task.Run(() => NormalUserLauncher.Launch(plan.Program, plan.Arguments, showWindow: interactiveWindow), token).ConfigureAwait(false);
             if (!launch.Started || launch.ProcessId is null)
             {
                 return RunOutcome.NotStarted(launch.Error ?? "Could not start uninstaller as current user.");

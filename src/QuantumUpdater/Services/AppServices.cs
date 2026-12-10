@@ -2,6 +2,8 @@ using QuantumUpdater.Services.Catalog;
 using QuantumUpdater.Services.Cleanup;
 using QuantumUpdater.Services.Chocolatey;
 using QuantumUpdater.Services.Inventory;
+using QuantumUpdater.Services.Scan;
+using QuantumUpdater.Services.Scan.Jobs;
 using QuantumUpdater.Services.Scoop;
 using QuantumUpdater.Services.Updates;
 using QuantumUpdater.Services.Winget;
@@ -45,7 +47,9 @@ public sealed class AppServices
             InstalledApps,
             (id, ok) => Account.ReportActivityAsync(Session, "remove", id, ok),
             Scoop,
-            Chocolatey);
+            Chocolatey,
+            Updates,
+            Reader);
 
         Catalog = new MarketplaceCatalog(
             Reader,
@@ -92,6 +96,29 @@ public sealed class AppServices
     public CleanupService Cleanup { get; } = new();
 
     public StartWithWindowsService StartWithWindows { get; } = new();
+
+    public UserAgreementStore UserAgreement { get; } = new();
+
+    /// <summary>
+    /// Runs the full startup scan sequence (updates, installed apps, marketplace picks,
+    /// icons, fixed drives, and DeskVerve self-update check) with fresh COM catalogs.
+    /// </summary>
+    public async Task RefreshAllAsync(CancellationToken cancellationToken = default)
+    {
+        Reader.InvalidateLocalCatalog();
+        var jobs = new IScanJob[]
+        {
+            new UpdatesScanJob(Updates),
+            new InstalledScanJob(InstalledApps),
+            new MarketplaceScanJob(Catalog),
+            new IconScanJob(InstalledApps, Catalog, Icons),
+            new DriveScanJob(Disk),
+            new SelfUpdateScanJob(Update),
+        };
+
+        var orchestrator = new ScanOrchestrator(jobs, Post);
+        await orchestrator.RunAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public UpdatesCatalog Updates { get; }
 

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.Management.Deployment;
+using QuantumUpdater.Services.Elevation;
 
 namespace QuantumUpdater.Services.Winget;
 
@@ -90,7 +92,7 @@ public sealed class WingetInstaller
         {
             operation.Progress = (_, p) =>
             {
-                var mapped = mapper.Map(
+                var mapped = mapper.MapWithMetrics(
                     MapState(p.State),
                     p.BytesDownloaded,
                     p.BytesRequired,
@@ -143,6 +145,17 @@ public sealed class WingetInstaller
             var result = await opTask.ConfigureAwait(false);
             var status = MapStatus(result.Status);
             int ext = result.ExtendedErrorCode is null ? 0 : result.ExtendedErrorCode.HResult;
+
+            // 35.10: some installers (e.g. Spotify / Discord) prohibit admin elevation (0x8A150056).
+            if ((uint)ext == 0x8A150056 || result.InstallerErrorCode == 0x8A150056)
+            {
+                var userFallback = await TryRunAsNormalUserAsync(isUpgrade, catalogId, progress, cancellationToken).ConfigureAwait(false);
+                if (userFallback is not null)
+                {
+                    return userFallback;
+                }
+            }
+
             return ComResultMap.Map(
                 status,
                 ext,
@@ -173,6 +186,62 @@ public sealed class WingetInstaller
                 cancelled: cancelledByCallerOrTimeout,
                 endedInTime: true,
                 stillRunning: null);
+        }
+    }
+
+    private static async Task<ActionResult?> TryRunAsNormalUserAsync(
+        bool isUpgrade,
+        string catalogId,
+        IProgress<ActionProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var wingetExe = await Task.Run(WingetLocator.Find, cancellationToken).ConfigureAwait(false);
+        if (wingetExe is null || !PackageId.IsCatalogId(catalogId))
+        {
+            return null;
+        }
+
+        progress?.Report(new ActionProgress("Retrying as current Windows user", null));
+        var verb = isUpgrade ? "upgrade" : "install";
+        var args = new[]
+        {
+            verb,
+            "--id",
+            catalogId,
+            "--exact",
+            "--silent",
+            "--disable-interactivity",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+        };
+
+        var launch = await Task.Run(() => NormalUserLauncher.Launch(wingetExe, args), cancellationToken).ConfigureAwait(false);
+        if (!launch.Started || launch.ProcessId is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var proc = Process.GetProcessById(launch.ProcessId.Value);
+            using var timeoutCts = new CancellationTokenSource(ActionTimeout);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            await proc.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+            int code = proc.ExitCode;
+            var run = new RunResult(code, false, false, Array.Empty<string>());
+            return RunOutcome.FromRun(run, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), isUpgrade ? ActionKind.Update : ActionKind.Install);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new ActionResult(false, false, false, RunOutcome.CancelledMessage, null, null);
+        }
+        catch (OperationCanceledException)
+        {
+            return new ActionResult(false, false, false, RunOutcome.TimedOutMessage, null, null);
+        }
+        catch
+        {
+            return null;
         }
     }
 

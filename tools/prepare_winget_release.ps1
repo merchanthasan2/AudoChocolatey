@@ -1,15 +1,16 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Hash a DeskVerve installer / portable build and write winget manifests (1.10.0 schema).
+  Hash a DeskVerve installer build and write WinGet manifests (1.10.0 schema).
 
 .EXAMPLE
-  .\tools\prepare_winget_release.ps1 -ExePath .\dist\release\DeskVerve-Setup-3.0.0-x64.exe -Version 3.0.0
+  .\tools\prepare_winget_release.ps1 -ExePath .\dist\release\DeskVerve-Setup-3.1.0-x64.exe -Version 3.1.0
 #>
 param(
   [Parameter(Mandatory = $true)]
   [string]$ExePath,
-  [string]$Version = "3.0.0",
+  [string]$Version = "3.1.0",
+  [string]$PackageId = "DeskVerve.Utility",
   [string]$Repo = "merchanthasan2/AudoChocolatey",
   [string]$AssetName = "",
   [string]$ManifestRoot = ""
@@ -34,27 +35,32 @@ function Get-Sha256Hex([string]$filePath) {
 }
 
 $hash = Get-Sha256Hex -filePath $ExePath
-$tag = if ($Version.StartsWith("v")) { $Version } else { "v$Version" }
 $ver = $Version.TrimStart("v")
+$tag = "v$ver"
 if (-not $PSBoundParameters.ContainsKey("AssetName") -or [string]::IsNullOrWhiteSpace($AssetName)) {
   $AssetName = [System.IO.Path]::GetFileName($ExePath)
 }
 $url = "https://github.com/$Repo/releases/download/$tag/$AssetName"
+$releaseDate = (Get-Date).ToString("yyyy-MM-dd")
 
-# winget-pkgs partition: lowercase first letter of publisher ('q' for QuantumStep)
+$idParts = $PackageId.Split('.', 2)
+$publisherPart = $idParts[0]
+$packagePart = if ($idParts.Length -gt 1) { $idParts[1] } else { $PackageId }
+$bucketLetter = $publisherPart.Substring(0, 1).ToLowerInvariant()
+
 if (-not $ManifestRoot) {
-  $ManifestRoot = Join-Path $PSScriptRoot "..\manifests\q\QuantumStep\QuantumUpdater\$ver"
+  $ManifestRoot = Join-Path $PSScriptRoot "..\manifests\$bucketLetter\$publisherPart\$packagePart\$ver"
 }
 $ManifestRoot = [System.IO.Path]::GetFullPath($ManifestRoot)
 New-Item -ItemType Directory -Force -Path $ManifestRoot | Out-Null
 
-$installerPath = Join-Path $ManifestRoot "QuantumStep.QuantumUpdater.installer.yaml"
-$versionPath = Join-Path $ManifestRoot "QuantumStep.QuantumUpdater.yaml"
-$localePath = Join-Path $ManifestRoot "QuantumStep.QuantumUpdater.locale.en-US.yaml"
+$installerPath = Join-Path $ManifestRoot "$PackageId.installer.yaml"
+$versionPath = Join-Path $ManifestRoot "$PackageId.yaml"
+$localePath = Join-Path $ManifestRoot "$PackageId.locale.en-US.yaml"
 
 @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
-PackageIdentifier: QuantumStep.QuantumUpdater
+PackageIdentifier: $PackageId
 PackageVersion: $ver
 MinimumOSVersion: 10.0.17763.0
 InstallerType: inno
@@ -65,6 +71,7 @@ InstallModes:
   - silentWithProgress
 UpgradeBehavior: install
 ProductCode: '{4E32B66C-5B4B-4E7B-9A39-4E6D2543F9A1}_is1'
+ReleaseDate: $releaseDate
 AppsAndFeaturesEntries:
   - DisplayName: DeskVerve
     Publisher: Quantum Step
@@ -80,7 +87,7 @@ ManifestVersion: 1.10.0
 
 @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
-PackageIdentifier: QuantumStep.QuantumUpdater
+PackageIdentifier: $PackageId
 PackageVersion: $ver
 DefaultLocale: en-US
 ManifestType: version
@@ -89,22 +96,23 @@ ManifestVersion: 1.10.0
 
 @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
-PackageIdentifier: QuantumStep.QuantumUpdater
+PackageIdentifier: $PackageId
 PackageVersion: $ver
 PackageLocale: en-US
 Publisher: Quantum Step
-PublisherUrl: https://github.com/merchanthasan2/AudoChocolatey
-PublisherSupportUrl: https://github.com/merchanthasan2/AudoChocolatey/issues
+PublisherUrl: https://quantumstep.in
+PublisherSupportUrl: https://github.com/$Repo/issues
 Author: Quantum Step
 PackageName: DeskVerve
-PackageUrl: https://github.com/merchanthasan2/AudoChocolatey
+PackageUrl: https://merchanthasan2.github.io/AudoChocolatey/
 License: MIT
-LicenseUrl: https://raw.githubusercontent.com/merchanthasan2/AudoChocolatey/channel/windows/LICENSE
+LicenseUrl: https://raw.githubusercontent.com/$Repo/channel/windows/LICENSE
 Copyright: Copyright (c) 2026 Quantum Step
-ShortDescription: DeskVerve keeps your Windows apps up to date.
+ShortDescription: DeskVerve keeps your Windows apps up to date across WinGet, Store, Scoop, and Chocolatey.
 Description: |-
-  DeskVerve is a Windows desktop app from Quantum Step that checks,
-  updates, and installs software using winget. Requires administrator on launch.
+  DeskVerve by Quantum Step checks, updates, installs, and removes Windows applications across
+  WinGet, Microsoft Store, Scoop, and Chocolatey, and includes disk cleanup, CPU-Z style hardware info,
+  and automatic Windows startup updates. Requires administrator on launch.
 Moniker: deskverve
 Tags:
   - quantum-step
@@ -112,9 +120,10 @@ Tags:
   - updater
   - package-manager
   - winget
-  - software-manager
-  - windows-tools
-ReleaseNotesUrl: https://github.com/merchanthasan2/AudoChocolatey/releases/tag/$tag
+  - chocolatey
+  - scoop
+  - system-info
+ReleaseNotesUrl: https://github.com/$Repo/releases/tag/$tag
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0
 "@ | Set-Content -LiteralPath $localePath -Encoding utf8
@@ -122,16 +131,11 @@ ManifestVersion: 1.10.0
 Write-Host "Winget manifests ready under $ManifestRoot"
 Write-Host "InstallerUrl: $url"
 Write-Host "InstallerSha256: $hash"
-Write-Host ""
-Write-Host "Validate with:"
-Write-Host "  winget validate `"$ManifestRoot`""
-Write-Host "After the GitHub Release exists with that asset, submit with:"
-Write-Host "  wingetcreate submit `"$ManifestRoot`""
-Write-Host "or open a PR under microsoft/winget-pkgs manifests/q/QuantumStep/QuantumUpdater/$ver/"
 
 [PSCustomObject]@{
   Version      = $ver
   Tag          = $tag
+  PackageId    = $PackageId
   Url          = $url
   Sha256       = $hash
   ManifestRoot = $ManifestRoot

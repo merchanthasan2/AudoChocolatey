@@ -22,27 +22,37 @@ public static class BrandAssets
     /// when the file is missing or cannot be decoded the image stays
     /// transparent (no source) instead of crashing startup.
     /// </summary>
-    public static Image Emblem(double size)
+    public static Image Emblem(double size) => LoadImage("desk-verve-emblem-256.png", size, size);
+
+    /// <summary>Creates the full transparent DeskVerve horizontal lockup image.</summary>
+    public static Image Lockup(double width) => LoadImage("desk-verve-lockup-transparent.png", width, null, 600);
+
+    /// <summary>Loads a bundled brand PNG from Assets/Brand safely without throwing.</summary>
+    public static Image LoadImage(string fileName, double width, double? height = null, int maxDecodeWidth = 900)
     {
         var image = new Image
         {
-            Width = size,
-            Height = size,
+            Width = width,
             Stretch = Stretch.Uniform,
         };
+        if (height is double h)
+        {
+            image.Height = h;
+        }
 
-        if (!File.Exists(EmblemPath))
+        var fullPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Brand", fileName);
+        if (!File.Exists(fullPath))
         {
             return image;
         }
 
         try
         {
-            // Logical pixels: WinUI scales the decode size by the display scale, so the icon stays sharp.
-            image.Source = new BitmapImage(new Uri(EmblemPath, UriKind.Absolute))
+            int decode = double.IsNaN(width) || width < 1 ? maxDecodeWidth : (int)Math.Min(maxDecodeWidth, Math.Ceiling(width));
+            image.Source = new BitmapImage(new Uri(fullPath, UriKind.Absolute))
             {
                 DecodePixelType = DecodePixelType.Logical,
-                DecodePixelWidth = DecodeWidth(size),
+                DecodePixelWidth = Math.Max(1, decode),
             };
         }
         catch

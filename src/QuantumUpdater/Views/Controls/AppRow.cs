@@ -17,7 +17,7 @@ public enum RowAction { Update, Cancel, Retry, Details, Select }
 /// </summary>
 public sealed class AppRow : Grid
 {
-    private static readonly SolidColorBrush TrackBrush = new(Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A));
+    private static readonly SolidColorBrush TrackBrush = Theme.Track;
     private static readonly FontFamily MonoFont = new("Cascadia Mono, Consolas");
 
     private string _key = "";
@@ -30,7 +30,7 @@ public sealed class AppRow : Grid
         Visibility = Visibility.Collapsed,
     };
 
-    private readonly AppIcon _icon = new(32);
+    private readonly AppIcon _icon = new(36);
     private readonly TextBlock _nameText = new();
     private readonly TextBlock _publisher;
     private readonly ProgressBar _bar;
@@ -104,7 +104,7 @@ public sealed class AppRow : Grid
         Grid.SetRow(grid, 1);
         // mockup: 01-updates.html .row grid-template-columns 18px 32px minmax(200px,1fr) 210px 140px 170px (plan 46.7.5, 05 uses 170 too).
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });

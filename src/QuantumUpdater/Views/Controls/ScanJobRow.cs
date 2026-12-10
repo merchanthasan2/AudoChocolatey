@@ -19,7 +19,7 @@ public sealed class ScanJobRow : Grid
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     // mockup: 00-getting-ready.html .bar background #3A3A3A.
-    private static readonly SolidColorBrush TrackBrush = new(Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A));
+    private static readonly SolidColorBrush TrackBrush = Theme.Track;
 
     private readonly string _jobId;
     private readonly string _title;

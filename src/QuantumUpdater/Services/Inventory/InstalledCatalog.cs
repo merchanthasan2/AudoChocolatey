@@ -13,7 +13,7 @@ namespace QuantumUpdater.Services.Inventory;
 public sealed class InstalledCatalog
 {
     private const string CacheKey = "installed";
-    private const int CacheSchema = 2;
+    private const int CacheSchema = 3;
 
     private readonly WingetReader _reader;
     private readonly InstalledService _cliFallback;
@@ -101,19 +101,33 @@ public sealed class InstalledCatalog
         return running;
     }
 
-    /// <summary>Checks whether a catalog id (winget, scoop, or choco) is currently installed on this PC.</summary>
+    /// <summary>Checks whether a catalog id (winget, scoop, or choco) or normalized name is currently installed on this PC.</summary>
     public AppEntry? FindByCatalogId(string? catalogId)
-    {
-        if (string.IsNullOrWhiteSpace(catalogId))
-        {
-            return null;
-        }
+        => FindByCatalogIdOrName(catalogId, null);
 
+    /// <summary>Finds a locally installed entry matching <paramref name="catalogId"/> first, or exact name fallback.</summary>
+    public AppEntry? FindByCatalogIdOrName(string? catalogId, string? appName)
+    {
         lock (_gate)
         {
-            return _apps.FirstOrDefault(a =>
-                !string.IsNullOrEmpty(a.CatalogId)
-                && string.Equals(a.CatalogId, catalogId, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(catalogId))
+            {
+                var exact = _apps.FirstOrDefault(a =>
+                    !string.IsNullOrEmpty(a.CatalogId)
+                    && string.Equals(a.CatalogId, catalogId, StringComparison.OrdinalIgnoreCase));
+                if (exact is not null)
+                {
+                    return exact;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(appName))
+            {
+                var trimmed = appName.Trim();
+                return _apps.FirstOrDefault(a => string.Equals(a.Name.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return null;
         }
     }
 

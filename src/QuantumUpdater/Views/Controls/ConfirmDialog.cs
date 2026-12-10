@@ -39,7 +39,7 @@ public static class ConfirmDialog
 
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
     private static readonly FontFamily MonoFont = new("Cascadia Mono, Consolas");
-    private static readonly SolidColorBrush ListFill = new(Windows.UI.Color.FromArgb(0xFF, 0x23, 0x23, 0x23));
+    private static readonly SolidColorBrush ListFill = Theme.Subtle;
 
     private static bool _open;
 
@@ -60,7 +60,7 @@ public static class ConfirmDialog
             var dialog = new ContentDialog
             {
                 XamlRoot = root,
-                RequestedTheme = ElementTheme.Dark,
+                RequestedTheme = ElementTheme.Light,
                 Content = BuildContent(request),
                 PrimaryButtonText = request.MainButton,
                 CloseButtonText = "Cancel",
@@ -226,7 +226,7 @@ public static class ConfirmDialog
     {
         var style = new Style(typeof(Button));
         style.Setters.Add(new Setter(Control.BackgroundProperty, Theme.Critical));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, Theme.Text));
+        style.Setters.Add(new Setter(Control.ForegroundProperty, Theme.OnAccent));
         style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
         style.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
         return style;

@@ -224,7 +224,7 @@ public static class WingetTextTable
             available,
             source,
             PackageId.IsLocalId(id),
-            PackageId.IsCut(id) || PackageId.IsCut(name));
+            PackageId.IsCut(id));
     }
 
     private static bool IsSeparator(string clean)

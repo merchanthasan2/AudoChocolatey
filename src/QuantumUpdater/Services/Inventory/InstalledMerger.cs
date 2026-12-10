@@ -42,6 +42,8 @@ public static class InstalledMerger
         var byProductCode = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var byFamily = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var byNorm = new Dictionary<(string Name, string Publisher), int>();
+        var byNameOnly = new Dictionary<string, int>(StringComparer.Ordinal);
+        var ambiguousNames = new HashSet<string>(StringComparer.Ordinal);
 
         for (int i = 0; i < wingetApps.Count; i++)
         {
@@ -77,10 +79,19 @@ public static class InstalledMerger
                 }
             }
 
-            var normKey = (NormalizeName(w.Name), NormalizePublisher(w.Publisher));
-            if (!string.IsNullOrEmpty(normKey.Item1))
+            var normName = NormalizeName(w.Name);
+            var normKey = (normName, NormalizePublisher(w.Publisher));
+            if (!string.IsNullOrEmpty(normName))
             {
                 byNorm.TryAdd(normKey, i);
+                if (!ambiguousNames.Contains(normName))
+                {
+                    if (!byNameOnly.TryAdd(normName, i))
+                    {
+                        byNameOnly.Remove(normName);
+                        ambiguousNames.Add(normName);
+                    }
+                }
             }
         }
 
@@ -112,11 +123,19 @@ public static class InstalledMerger
 
             if (matchIdx < 0)
             {
-                var norm = (NormalizeName(reg.Name), NormalizePublisher(reg.Publisher));
-                if (!string.IsNullOrEmpty(norm.Item1) && byNorm.TryGetValue(norm, out int idx))
+                var regNormName = NormalizeName(reg.Name);
+                var norm = (regNormName, NormalizePublisher(reg.Publisher));
+                if (!string.IsNullOrEmpty(regNormName) && byNorm.TryGetValue(norm, out int idx))
                 {
                     matchIdx = idx;
                     matchKind = MatchKind.Likely;
+                }
+                else if (!string.IsNullOrEmpty(regNormName) && byNameOnly.TryGetValue(regNormName, out int nameIdx)
+                    && string.IsNullOrWhiteSpace(wingetApps[nameIdx].Publisher))
+                {
+                    // CLI fallback rows have null Publisher; allow exact normalized Name match so winget-installed apps keep their CatalogId.
+                    matchIdx = nameIdx;
+                    matchKind = PackageId.IsCatalogId(wingetApps[nameIdx].CatalogId) ? MatchKind.Exact : MatchKind.Likely;
                 }
             }
 
@@ -203,7 +222,7 @@ public static class InstalledMerger
             }
         }
 
-        // 3. Winget-only portable apps (exact catalog id, not matched to any ARP or Store row).
+        // 3. Winget-only / portable catalog apps (exact catalog id, not matched to any ARP or Store row).
         for (int i = 0; i < wingetApps.Count; i++)
         {
             if (matchedWinget.Contains(i))
@@ -212,18 +231,21 @@ public static class InstalledMerger
             }
 
             var w = wingetApps[i];
-            if (!PackageId.IsCatalogId(w.CatalogId))
+            var catId = PackageId.IsCatalogId(w.CatalogId) ? w.CatalogId
+                : PackageId.IsCatalogId(w.LocalId) ? w.LocalId
+                : null;
+            if (catId is null)
             {
                 continue;
             }
 
             result.Add(new AppEntry(
-                Key: "winget:" + w.CatalogId!,
-                Name: string.IsNullOrWhiteSpace(w.Name) ? w.CatalogId! : w.Name,
+                Key: "winget:" + catId,
+                Name: string.IsNullOrWhiteSpace(w.Name) ? catId : w.Name,
                 Publisher: w.Publisher,
                 Version: w.InstalledVersion,
                 Source: AppSource.MicrosoftCatalog,
-                CatalogId: w.CatalogId,
+                CatalogId: catId,
                 RegistryRef: null,
                 StoreFullName: null,
                 Match: MatchKind.Exact,

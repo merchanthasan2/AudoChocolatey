@@ -29,7 +29,7 @@ public sealed class SignInPage : StackPanel
         logo.Margin = new Thickness(0, 0, 0, 8);
         AutomationProperties.SetName(logo, "DeskVerve");
         Children.Add(logo);
-        Children.Add(Chrome.Title("Sign in to DeskVerve"));
+        Children.Add(Chrome.PageTitle("Sign in to DeskVerve"));
         Children.Add(Chrome.Line("Sign in is optional. DeskVerve works without an account."));
         _email = new TextBox
         {

@@ -19,7 +19,7 @@
     
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <Product>DeskVerve</Product>
     <Company>Quantum Step</Company>
     <AssemblyTitle>DeskVerve by Quantum Step</AssemblyTitle>
@@ -31,7 +31,11 @@
   <ItemGroup>
     <Content Include="..\..\brand\desk-verve-emblem.png" Link="Assets\Brand\desk-verve-emblem.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\brand\png\desk-verve-emblem-256.png" Link="Assets\Brand\desk-verve-emblem-256.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\desk-verve-lockup-transparent.png" Link="Assets\Brand\desk-verve-lockup-transparent.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\brand\desk-verve-icon.ico" Link="Assets\Brand\desk-verve-icon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\quantum-step-logo.svg" Link="Assets\Brand\quantum-step-logo.svg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\netspeedboss-icon.png" Link="Assets\Brand\netspeedboss-icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\brand\netspeedboss-dashboard.png" Link="Assets\Brand\netspeedboss-dashboard.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\catalog-picks.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

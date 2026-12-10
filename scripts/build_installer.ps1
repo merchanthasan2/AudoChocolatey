@@ -134,6 +134,11 @@ if (-not (Test-Path -LiteralPath $expectedSetupExe)) {
 $setupHash = Get-Sha256Hex -filePath $expectedSetupExe
 Set-Content -LiteralPath "$expectedSetupExe.sha256" -Value $setupHash -Encoding ascii
 
+# Stable-name latest setup binary (matches NetSpeedBoss-Setup.exe convention)
+$stableSetupExe = Join-Path $ReleaseDir "DeskVerve-Setup.exe"
+Copy-Item -LiteralPath $expectedSetupExe -Destination $stableSetupExe -Force
+Set-Content -LiteralPath "$stableSetupExe.sha256" -Value $setupHash -Encoding ascii
+
 $zipItem = Get-Item -LiteralPath $zipPath
 $setupItem = Get-Item -LiteralPath $expectedSetupExe
 

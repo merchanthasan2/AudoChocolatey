@@ -505,12 +505,30 @@ internal static class AdminPages
         <!doctype html>
         <html><head><meta charset="utf-8"><title>DeskVerve admin</title>
         <style>
-          body { margin: 32px auto; max-width: 880px; background: #131313; color: #fff; font: 15px Segoe UI, sans-serif; }
-          h1 { font-size: 28px; } section { background: #2c2c2c; border: 1px solid #383838; border-radius: 8px; padding: 16px; margin: 12px 0; }
-          input { display: block; margin: 8px 0 12px; padding: 8px; width: 280px; }
-          button { background: #0078d4; color: #fff; border: 0; border-radius: 4px; padding: 8px 14px; }
-          li { margin: 4px 0; color: #d1d1d1; }
-        </style></head><body>{{body}}</body></html>
+          body { margin: 32px auto; max-width: 900px; padding: 0 20px; background: #faf6f0; color: #1c1814; font: 15px/1.55 "Segoe UI Variable", "Segoe UI", sans-serif; }
+          .brand-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e4dccf; }
+          .brand-meta { display: flex; flex-direction: column; }
+          .brand-name { font-size: 15px; font-weight: 700; color: #1c1814; letter-spacing: -0.01em; }
+          .brand-sub { font-size: 12px; color: #6e6458; }
+          h1 { font-size: 26px; margin: 0 0 10px; color: #1c1814; }
+          h2 { font-size: 16px; margin: 0 0 8px; color: #1c1814; }
+          section { background: #ffffff; border: 1px solid #e4dccf; border-radius: 10px; padding: 16px; margin: 12px 0; }
+          input { display: block; margin: 6px 0 12px; padding: 8px 10px; width: 290px; border: 1px solid #d5cab8; border-radius: 6px; background: #fffdf9; color: #1c1814; }
+          button { background: #e06a1a; color: #fff; font-weight: 600; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+          li { margin: 4px 0; color: #463d33; }
+        </style></head><body>
+        <header class="brand-bar">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#1E3A8A"/>
+            <path d="M18 20L32 46L46 20" stroke="#FAF6F0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="46" cy="44" r="5" fill="#E06A1A"/>
+          </svg>
+          <div class="brand-meta">
+            <span class="brand-name">DeskVerve</span>
+            <span class="brand-sub">Quantum Step · Local Account &amp; Update Portal</span>
+          </div>
+        </header>
+        {{body}}</body></html>
         """;
 
     private static string EmailOf(List<User> users, string userId) =>

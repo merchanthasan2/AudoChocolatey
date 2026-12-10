@@ -330,16 +330,16 @@ public sealed class Phase46CompletionTests
             "",
             "Name          Version Updated             Info",
             "----          ------- -------             ----",
-            "netspeedboss  1.1.1   2026-11-25 20:00:00",
+            "netspeedboss  1.4.1   2026-12-06 20:00:00",
         });
         Assert.Single(list);
         Assert.Equal("netspeedboss", list[0].Name);
-        Assert.Equal("1.1.1", list[0].Version);
+        Assert.Equal("1.4.1", list[0].Version);
 
         var search = ScoopService.ParseSearch(new[]
         {
             "'netspeedboss' bucket:",
-            "    netspeedboss (1.1.1)",
+            "    netspeedboss (1.4.1)",
         });
         Assert.Single(search);
         Assert.Equal("netspeedboss", search[0].Name);

@@ -23,7 +23,7 @@ public static class NormalUserLauncher
     public sealed record LaunchResult(bool Started, int? ProcessId, string? Error);
 
     /// <summary>Starts an executable with explicit arguments as the signed-in non-elevated desktop user.</summary>
-    public static LaunchResult Launch(string fileName, IReadOnlyList<string> arguments)
+    public static LaunchResult Launch(string fileName, IReadOnlyList<string> arguments, bool showWindow = false)
     {
         if (string.IsNullOrWhiteSpace(fileName) || !File.Exists(fileName))
         {
@@ -70,15 +70,21 @@ public static class NormalUserLauncher
             }
 
             var cmdLine = BuildCommandLine(fileName, arguments);
-            var si = new STARTUPINFO { cb = Marshal.SizeOf<STARTUPINFO>() };
+            var si = new STARTUPINFO
+            {
+                cb = Marshal.SizeOf<STARTUPINFO>(),
+                dwFlags = 1, // STARTF_USESHOWWINDOW
+                wShowWindow = (short)(showWindow ? 5 : 0), // SW_SHOW vs SW_HIDE
+            };
             var workingDir = Path.GetDirectoryName(fileName);
+            uint flags = showWindow ? CreateUnicodeEnvironment : CreateNoWindow | CreateUnicodeEnvironment;
 
             if (!CreateProcessWithTokenW(
                     primaryToken,
                     0,
                     fileName,
                     cmdLine,
-                    CreateNoWindow | CreateUnicodeEnvironment,
+                    flags,
                     IntPtr.Zero,
                     string.IsNullOrEmpty(workingDir) ? null : workingDir,
                     ref si,

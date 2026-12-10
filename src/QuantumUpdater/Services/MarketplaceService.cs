@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using QuantumUpdater.Services.Winget;
 
 namespace QuantumUpdater.Services;
@@ -9,10 +8,6 @@ public sealed record MarketplacePackage(string Id, string Name, string Version, 
 /// <summary>winget search and install for Marketplace (Phase 44.3, moved to WingetCli in Phase 46 F24, W16).</summary>
 public sealed class MarketplaceService
 {
-    private static readonly Regex SearchQueryPattern = new(
-        @"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}$",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
     private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(15);
 
@@ -34,7 +29,7 @@ public sealed class MarketplaceService
         }
 
         query = query.Trim();
-        if (query.Length > 80 || !SearchQueryPattern.IsMatch(query))
+        if (!PackageId.IsValidSearchQuery(query))
         {
             LastError = "Search query is not allowed.";
             return Array.Empty<MarketplacePackage>();

@@ -2,7 +2,7 @@
 ; Copyright (c) 2026 Quantum Step (https://quantumstep.in)
 
 #ifndef MyAppVersion
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "3.1.0"
 #endif
 
 #ifndef SourceDir
@@ -21,6 +21,10 @@ AppPublisher=Quantum Step
 AppPublisherURL=https://quantumstep.in
 AppSupportURL=https://github.com/merchanthasan2/AudoChocolatey/issues
 AppUpdatesURL=https://github.com/merchanthasan2/AudoChocolatey/releases
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductName=DeskVerve
+VersionInfoDescription=DeskVerve Setup
+LicenseFile=..\LICENSE
 DefaultDirName={autopf}\DeskVerve
 DefaultGroupName=DeskVerve
 DisableProgramGroupPage=yes
@@ -30,7 +34,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\brand\desk-verve-icon.ico
 UninstallDisplayName=DeskVerve
 UninstallDisplayIcon={app}\desk-verve-icon.ico
-Compression=lzma2/ultra64
+Compression=lzma2/normal
 SolidCompression=yes
 OutputDir={#OutputDir}
 OutputBaseFilename=DeskVerve-Setup-{#MyAppVersion}-x64

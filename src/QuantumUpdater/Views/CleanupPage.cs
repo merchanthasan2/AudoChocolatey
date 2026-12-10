@@ -38,7 +38,7 @@ public sealed class CleanupPage : UserControl
 
         // 1. Header
         var header = new StackPanel { Spacing = 4 };
-        header.Children.Add(Chrome.Title("System Cleanup"));
+        header.Children.Add(Chrome.PageTitle("System Cleanup"));
         header.Children.Add(Chrome.Caption("Clean temporary files, manage startup programs with undo, reclaim orphan folders, and review activity."));
         _mainStack.Children.Add(header);
 
@@ -90,10 +90,10 @@ public sealed class CleanupPage : UserControl
     {
         _activeTab = index;
 
-        _tabTemp.Style = index == 0 ? (Style)Application.Current.Resources["AccentButtonStyle"] : (Style)Application.Current.Resources["DefaultButtonStyle"];
-        _tabStartup.Style = index == 1 ? (Style)Application.Current.Resources["AccentButtonStyle"] : (Style)Application.Current.Resources["DefaultButtonStyle"];
-        _tabLeftover.Style = index == 2 ? (Style)Application.Current.Resources["AccentButtonStyle"] : (Style)Application.Current.Resources["DefaultButtonStyle"];
-        _tabHistory.Style = index == 3 ? (Style)Application.Current.Resources["AccentButtonStyle"] : (Style)Application.Current.Resources["DefaultButtonStyle"];
+        ApplyTabStyle(_tabTemp, index == 0);
+        ApplyTabStyle(_tabStartup, index == 1);
+        ApplyTabStyle(_tabLeftover, index == 2);
+        ApplyTabStyle(_tabHistory, index == 3);
 
         _subHost.Content = index switch
         {
@@ -105,6 +105,21 @@ public sealed class CleanupPage : UserControl
         };
     }
 
+    private static void ApplyTabStyle(Button btn, bool active)
+    {
+        var bg = active ? Theme.PrimaryBg : Theme.Chip;
+        var fg = active ? Theme.PrimaryFg : Theme.Text;
+        var hover = active ? Theme.PrimaryBg : Theme.CardHover;
+        var border = active ? Theme.PrimaryBg : Theme.StrokeStrong;
+
+        btn.Background = bg;
+        btn.Foreground = fg;
+        btn.BorderBrush = border;
+        btn.BorderThickness = new Thickness(1);
+        btn.CornerRadius = Theme.RadiusSmall;
+        Chrome.StyleButton(btn, bg, fg, hover, bg, border);
+    }
+
     // ==========================================
     // 1. Temporary Files View
     // ==========================================
@@ -113,52 +128,69 @@ public sealed class CleanupPage : UserControl
     {
         var stack = new StackPanel { Spacing = 16 };
 
-        var summary = _services.Cleanup.ScanTempFiles();
-        string formattedBytes = LargeFile.FormatBytes(summary.TotalBytes);
+        var categories = _services.Cleanup.ScanCacheCategories();
+        var checkboxes = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+
+        long selectedBytes = categories.Where(c => c.IncludeByDefault).Sum(c => c.SizeBytes);
+        int selectedItems = categories.Where(c => c.IncludeByDefault).Sum(c => c.ItemCount);
 
         var tileGrid = new Grid { ColumnSpacing = 16 };
         tileGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
         tileGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+        var totalBytesBlock = new TextBlock
+        {
+            Text = Services.LargeFile.FormatBytes(selectedBytes),
+            FontFamily = Chrome.Font,
+            FontSize = 32,
+            FontWeight = FontWeights.Bold,
+            Foreground = Theme.Accent,
+        };
+        var countCaption = Chrome.Caption($"{selectedItems:N0} items selected across safe Windows caches");
+
         var bentoContent = new StackPanel { Spacing = 6 };
         bentoContent.Children.Add(new TextBlock
         {
-            Text = "Safe to Clean",
+            Text = "Selected to Clean",
             FontFamily = Chrome.Font,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = Theme.TextSecondary,
         });
-        bentoContent.Children.Add(new TextBlock
-        {
-            Text = formattedBytes,
-            FontFamily = Chrome.Font,
-            FontSize = 32,
-            FontWeight = FontWeights.Bold,
-            Foreground = Theme.Accent,
-        });
-        bentoContent.Children.Add(Chrome.Caption($"{summary.FileCount:N0} files found in Windows & User Temp"));
+        bentoContent.Children.Add(totalBytesBlock);
+        bentoContent.Children.Add(countCaption);
 
         var bentoCard = Chrome.Card(bentoContent);
         Grid.SetColumn(bentoCard, 0);
         tileGrid.Children.Add(bentoCard);
 
         var actionStack = new StackPanel { Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
-        var cleanBtn = new Button
-        {
-            Content = $"Clean {formattedBytes}",
-            Style = (Style)Application.Current.Resources["AccentButtonStyle"],
-            Height = 40,
-            Padding = new Thickness(20, 0, 20, 0),
-        };
+        var cleanBtn = Chrome.Action($"Clean {Services.LargeFile.FormatBytes(selectedBytes)}");
+        cleanBtn.Height = 40;
+        cleanBtn.Padding = new Thickness(20, 0, 20, 0);
 
-        var statusBlock = Chrome.Caption("Windows-supported temp cleanup route only. Active files and locked application caches are preserved safely.");
+        var statusBlock = Chrome.Caption("Recycle Bin, Explorer thumbnails, WER queues, and Windows temp routes cleanly; DirectX shaders stay optional.");
+
+        void UpdateSummary()
+        {
+            long sumBytes = categories.Where(c => checkboxes[c.Id].IsChecked == true).Sum(c => c.SizeBytes);
+            int sumItems = categories.Where(c => checkboxes[c.Id].IsChecked == true).Sum(c => c.ItemCount);
+            totalBytesBlock.Text = Services.LargeFile.FormatBytes(sumBytes);
+            countCaption.Text = $"{sumItems:N0} items selected across safe Windows caches";
+            cleanBtn.Content = sumBytes > 0 ? $"Clean {Services.LargeFile.FormatBytes(sumBytes)}" : "Clean selected";
+            cleanBtn.IsEnabled = checkboxes.Values.Any(cb => cb.IsChecked == true);
+        }
+
         cleanBtn.Click += async (_, _) =>
         {
+            var chosen = categories.Where(c => checkboxes[c.Id].IsChecked == true).Select(c => c.Id).ToList();
+            if (chosen.Count == 0) return;
+
             cleanBtn.IsEnabled = false;
-            statusBlock.Text = "Cleaning temporary files...";
-            var (cleanedBytes, cleanedCount) = await Task.Run(() => _services.Cleanup.CleanTempFiles());
-            statusBlock.Text = $"Successfully cleaned {cleanedCount} files ({LargeFile.FormatBytes(cleanedBytes)}).";
+            statusBlock.Text = "Cleaning selected Windows caches and temporary files…";
+            var (cleanedBytes, cleanedCount) = await Task.Run(() => _services.Cleanup.CleanCacheCategories(chosen));
+            statusBlock.Text = $"Cleaned {cleanedCount:N0} items ({Services.LargeFile.FormatBytes(cleanedBytes)}).";
+            statusBlock.Foreground = Theme.HealthyText;
             cleanBtn.Content = "Cleaned";
         };
 
@@ -169,21 +201,56 @@ public sealed class CleanupPage : UserControl
 
         stack.Children.Add(tileGrid);
 
-        // Folders inspected
-        var inspectedCard = new StackPanel { Spacing = 6 };
-        inspectedCard.Children.Add(new TextBlock
+        // Category cards with real sizes
+        var listCard = new StackPanel { Spacing = 10 };
+        listCard.Children.Add(new TextBlock
         {
-            Text = "Inspected System Locations",
+            Text = "Cleanup Categories",
             FontFamily = Chrome.Font,
-            FontSize = 14,
+            FontSize = 15,
             FontWeight = FontWeights.SemiBold,
             Foreground = Theme.Text,
         });
-        inspectedCard.Children.Add(Chrome.Line("• User Temporary Files (%TEMP%)", Theme.TextSecondary));
-        inspectedCard.Children.Add(Chrome.Line("• Windows System Temp (C:\\Windows\\Temp)", Theme.TextSecondary));
-        inspectedCard.Children.Add(Chrome.Line("• Windows Crash Dumps & Error Reports (WER)", Theme.TextSecondary));
-        stack.Children.Add(Chrome.Card(inspectedCard));
 
+        foreach (var cat in categories)
+        {
+            var row = new Grid { ColumnSpacing = 12 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var cb = new CheckBox
+            {
+                IsChecked = cat.IncludeByDefault,
+                MinWidth = 0,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            cb.Click += (_, _) => UpdateSummary();
+            checkboxes[cat.Id] = cb;
+            Grid.SetColumn(cb, 0);
+            row.Children.Add(cb);
+
+            var info = new StackPanel { Spacing = 2 };
+            info.Children.Add(new TextBlock
+            {
+                Text = cat.Title,
+                FontFamily = Chrome.Font,
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Theme.Text,
+            });
+            info.Children.Add(Chrome.Caption(cat.Subtitle));
+            Grid.SetColumn(info, 1);
+            row.Children.Add(info);
+
+            var sizeChip = Chrome.Chip($"{Services.LargeFile.FormatBytes(cat.SizeBytes)} · {cat.ItemCount:N0}", cat.SizeBytes > 0 ? ChipKind.Accent : ChipKind.Neutral);
+            Grid.SetColumn(sizeChip, 2);
+            row.Children.Add(sizeChip);
+
+            listCard.Children.Add(row);
+        }
+
+        stack.Children.Add(Chrome.Card(listCard));
         return stack;
     }
 
@@ -332,12 +399,9 @@ public sealed class CleanupPage : UserControl
             Grid.SetColumn(sizeText, 1);
             rowGrid.Children.Add(sizeText);
 
-            var recycleBtn = new Button
-            {
-                Content = "Recycle",
-                FontSize = 12,
-                Padding = new Thickness(10, 4, 10, 4),
-            };
+            var recycleBtn = Chrome.SecondaryButton("Recycle");
+            recycleBtn.FontSize = 12;
+            recycleBtn.Padding = new Thickness(12, 5, 12, 5);
 
             var card = Chrome.Card(rowGrid);
             recycleBtn.Click += (_, _) =>

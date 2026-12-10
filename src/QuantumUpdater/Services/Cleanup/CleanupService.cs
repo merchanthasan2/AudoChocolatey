@@ -23,6 +23,16 @@ public sealed record ActivityItem(
 
 public sealed record TempScanSummary(long TotalBytes, int FileCount, IReadOnlyList<string> Paths);
 
+public sealed record RecycleBinSummary(long ItemCount, long SizeBytes);
+
+public sealed record CacheCategoryScan(
+    string Id,
+    string Title,
+    string Subtitle,
+    long SizeBytes,
+    int ItemCount,
+    bool IncludeByDefault);
+
 public sealed record LeftoverFolderItem(string Path, string Name, long SizeBytes, string RootSource)
 {
     public string FormattedSize => LargeFile.FormatBytes(SizeBytes);
@@ -404,4 +414,211 @@ public sealed class CleanupService
 
         return total;
     }
+
+    // ==========================================
+    // 5. Wave 1 Caches & Recycle Bin (30.2, 30.4, 30.5, 30.6)
+    // ==========================================
+
+    public RecycleBinSummary QueryRecycleBin()
+    {
+        try
+        {
+            var info = new SHQUERYRBINFO { cbSize = Marshal.SizeOf<SHQUERYRBINFO>() };
+            int hr = SHQueryRecycleBinW(null, ref info);
+            if (hr == 0)
+            {
+                return new RecycleBinSummary(Math.Max(0, info.i64NumItems), Math.Max(0, info.i64Size));
+            }
+        }
+        catch
+        {
+            // Ignore shell query error.
+        }
+
+        return new RecycleBinSummary(0, 0);
+    }
+
+    public bool EmptyRecycleBin()
+    {
+        const uint SHERB_NOCONFIRMATION = 0x00000001;
+        const uint SHERB_NOPROGRESSUI = 0x00000002;
+        const uint SHERB_NOSOUND = 0x00000004;
+
+        try
+        {
+            var before = QueryRecycleBin();
+            int hr = SHEmptyRecycleBinW(IntPtr.Zero, null, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);
+            // E_UNEXPECTED (0x8000FFFF) happens if the Recycle Bin is already empty.
+            bool ok = hr == 0 || unchecked((uint)hr) == 0x8000FFFF;
+            RecordActivity("Recycle Bin", $"{before.ItemCount:N0} items", ok, ok ? $"Emptied {LargeFile.FormatBytes(before.SizeBytes)}" : $"Failed (0x{hr:X8})");
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            RecordActivity("Recycle Bin", "All Drives", false, ex.Message);
+            return false;
+        }
+    }
+
+    public IReadOnlyList<CacheCategoryScan> ScanCacheCategories()
+    {
+        var tempSummary = ScanTempFiles();
+        var recycle = QueryRecycleBin();
+        var (thumbBytes, thumbCount) = ScanFilesMatching(GetExplorerFolder(), "thumbcache_*.db");
+        var (dxBytes, dxCount) = ScanFolderFiles(GetD3DCacheFolder());
+        var (werBytes, werCount) = ScanFolders(GetWerFolders());
+
+        return new[]
+        {
+            new CacheCategoryScan("temp", "Temporary Files", "User & Windows temp folders and crash dumps (files idle >= 6 hours)", tempSummary.TotalBytes, tempSummary.FileCount, true),
+            new CacheCategoryScan("recycle", "Recycle Bin", $"{recycle.ItemCount:N0} deleted files waiting across drives", recycle.SizeBytes, (int)Math.Min(int.MaxValue, recycle.ItemCount), true),
+            new CacheCategoryScan("thumbs", "Explorer Thumbnail Cache", "Cached folder & photo thumbnails (rebuilt automatically when browsing)", thumbBytes, thumbCount, true),
+            new CacheCategoryScan("wer", "Windows Error Reporting Queues", "Archived & queued WER crash reports (Event Logs stay untouched)", werBytes, werCount, true),
+            new CacheCategoryScan("d3d", "DirectX Shader Cache", "Compiled GPU shaders (games/apps may pause briefly once to rebuild)", dxBytes, dxCount, false),
+        };
+    }
+
+    public (long CleanedBytes, int CleanedCount) CleanCacheCategories(IEnumerable<string> categoryIds)
+    {
+        var selected = new HashSet<string>(categoryIds ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        long cleanedBytes = 0;
+        int cleanedCount = 0;
+
+        if (selected.Contains("temp"))
+        {
+            var (b, c) = CleanTempFiles();
+            cleanedBytes += b;
+            cleanedCount += c;
+        }
+
+        if (selected.Contains("recycle"))
+        {
+            var before = QueryRecycleBin();
+            if (before.ItemCount > 0 || before.SizeBytes > 0)
+            {
+                if (EmptyRecycleBin())
+                {
+                    cleanedBytes += before.SizeBytes;
+                    cleanedCount += (int)Math.Min(int.MaxValue, before.ItemCount);
+                }
+            }
+        }
+
+        if (selected.Contains("thumbs"))
+        {
+            var (b, c) = DeleteMatchingFiles(GetExplorerFolder(), "thumbcache_*.db");
+            cleanedBytes += b;
+            cleanedCount += c;
+            RecordActivity("Thumbnail Cache", "Explorer", true, $"Cleared {c} files ({LargeFile.FormatBytes(b)})");
+        }
+
+        if (selected.Contains("wer"))
+        {
+            foreach (var werDir in GetWerFolders())
+            {
+                var (b, c) = DeleteMatchingFiles(werDir, "*");
+                cleanedBytes += b;
+                cleanedCount += c;
+            }
+            RecordActivity("WER Cleanup", "Error Reporting", true, $"Cleared error reporting queues ({LargeFile.FormatBytes(cleanedBytes)})");
+        }
+
+        if (selected.Contains("d3d"))
+        {
+            var (b, c) = DeleteMatchingFiles(GetD3DCacheFolder(), "*");
+            cleanedBytes += b;
+            cleanedCount += c;
+            RecordActivity("DirectX Shader Cache", "D3DSCache", true, $"Cleared {c} shader files ({LargeFile.FormatBytes(b)})");
+        }
+
+        return (cleanedBytes, cleanedCount);
+    }
+
+    private static string GetExplorerFolder() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Explorer");
+
+    private static string GetD3DCacheFolder() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D3DSCache");
+
+    private static IEnumerable<string> GetWerFolders()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        yield return Path.Combine(local, "Microsoft", "Windows", "WER", "ReportArchive");
+        yield return Path.Combine(local, "Microsoft", "Windows", "WER", "ReportQueue");
+    }
+
+    private static (long Bytes, int Count) ScanFolderFiles(string dir) => ScanFilesMatching(dir, "*");
+
+    private static (long Bytes, int Count) ScanFolders(IEnumerable<string> dirs)
+    {
+        long total = 0;
+        int count = 0;
+        foreach (var d in dirs)
+        {
+            var (b, c) = ScanFolderFiles(d);
+            total += b;
+            count += c;
+        }
+        return (total, count);
+    }
+
+    private static (long Bytes, int Count) ScanFilesMatching(string dir, string pattern)
+    {
+        if (!Directory.Exists(dir)) return (0, 0);
+        long total = 0;
+        int count = 0;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(dir, pattern, new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true }))
+            {
+                try
+                {
+                    total += new FileInfo(f).Length;
+                    count++;
+                    if (count >= 8000) break;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return (total, count);
+    }
+
+    private static (long Bytes, int Count) DeleteMatchingFiles(string dir, string pattern)
+    {
+        if (!Directory.Exists(dir)) return (0, 0);
+        long cleaned = 0;
+        int count = 0;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(dir, pattern, new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true }))
+            {
+                try
+                {
+                    var fi = new FileInfo(f);
+                    long len = fi.Length;
+                    fi.Delete();
+                    cleaned += len;
+                    count++;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return (cleaned, count);
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SHQUERYRBINFO
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHQueryRecycleBinW(string? pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHEmptyRecycleBinW(IntPtr hwnd, string? pszRootPath, uint dwFlags);
 }

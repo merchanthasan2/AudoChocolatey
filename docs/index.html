@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskVerve v3.1.0 · Keeps Windows Apps Current · Quantum Step</title>
+<meta name="description" content="DeskVerve by Quantum Step: fast WinUI 3 app updater, multi-store installer (WinGet, Microsoft Store, Scoop, Chocolatey), safe uninstaller, disk cleanup, and CPU-Z style System Info.">
+<link rel="icon" href="images/desk-verve-emblem-256.png">
+<style>
+  :root {
+    --cream: #faf6f0;
+    --sidebar: #f2ebe0;
+    --card: #ffffff;
+    --stroke: #e4dccf;
+    --text: #1c1814;
+    --muted: #6e6458;
+    --accent: #e06a1a;
+    --accent-dark: #b9500b;
+    --chip: #f9ebe1;
+    --ok: #1b6b3a;
+    --mono: "Cascadia Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--text); font: 16px/1.6 var(--sans); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--stroke); background: var(--sidebar); }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 18px; }
+  .brand img { width: 32px; height: 32px; border-radius: 7px; }
+  .navlinks { display: flex; align-items: center; gap: 18px; font-size: 14px; }
+  .navlinks a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  .navlinks a:hover { color: var(--text); }
+  main { padding: 44px 0 64px; }
+  .hero { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--accent-dark); font: 600 12px var(--mono); }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.025em; margin: 14px 0 14px; }
+  .lede { font-size: 18px; color: var(--muted); margin: 0 0 24px; max-width: 52ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--stroke); cursor: pointer; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-secondary { background: var(--card); color: var(--text); }
+  .btn-secondary:hover { background: var(--sidebar); }
+  .pkgbar { background: var(--card); border: 1px solid var(--stroke); border-radius: 14px; padding: 14px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tab { background: var(--sidebar); border: 1px solid transparent; color: var(--muted); border-radius: 8px; padding: 5px 11px; font: 600 12px var(--mono); cursor: pointer; }
+  .tab.active { background: var(--text); color: #fff; }
+  .cmdrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--cream); border: 1px solid var(--stroke); border-radius: 9px; padding: 9px 12px; font: 400 13px var(--mono); overflow-wrap: anywhere; }
+  .copy { background: var(--card); border: 1px solid var(--stroke); color: var(--text); border-radius: 7px; padding: 5px 11px; font: 600 12px var(--sans); cursor: pointer; flex-shrink: 0; }
+  .brand-card { background: var(--card); border: 1px solid var(--stroke); border-radius: 16px; padding: 28px; text-align: center; }
+  .brand-card img { max-width: 240px; width: 100%; height: auto; margin: 0 auto 14px; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 34px; }
+  .card { background: var(--card); border: 1px solid var(--stroke); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .mono { font-family: var(--mono); font-size: 12px; color: var(--accent-dark); }
+  .sister { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+  .sister-left { display: flex; align-items: center; gap: 12px; }
+  .sister-left img { width: 44px; height: 44px; border-radius: 10px; }
+  footer { border-top: 1px solid var(--stroke); padding: 22px 0; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./">
+        <img src="images/desk-verve-emblem-256.png" alt="DeskVerve logo">
+        <span>DeskVerve</span>
+      </a>
+      <div class="navlinks">
+        <a href="#channels">Channels</a>
+        <a href="https://github.com/merchanthasan2/AudoChocolatey/releases">Releases</a>
+        <a href="https://github.com/merchanthasan2/AudoChocolatey">GitHub</a>
+        <a href="https://quantumstep.in">Quantum Step</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="pill">DeskVerve v3.1.0 · Windows 10 &amp; 11 (x64) · MIT Open Source</span>
+      <h1>Keep every Windows app current, clean &amp; understood.</h1>
+      <p class="lede">
+        Update apps silently via WinGet COM, search &amp; install across Microsoft Store, Scoop, and Chocolatey, remove stubborn programs with multi-route fallback, clean caches, and copy full CPU-Z style hardware specs.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/DeskVerve-Setup.exe">Download Setup (v3.1.0 EXE)</a>
+        <a class="btn btn-secondary" href="https://github.com/merchanthasan2/AudoChocolatey/releases/latest/download/DeskVerve-Windows.zip">Portable ZIP</a>
+        <a class="btn btn-secondary" href="https://github.com/merchanthasan2/AudoChocolatey/releases">MSIX / Store Bundle</a>
+      </div>
+      <div class="pkgbar">
+        <div class="tabs" id="pkgtabs">
+          <button class="tab active" data-cmd="winget install DeskVerve.Utility">WinGet</button>
+          <button class="tab" data-cmd="choco install deskverve -y">Chocolatey</button>
+          <button class="tab" data-cmd="scoop bucket add quantumstep https://github.com/merchanthasan2/scoop-bucket; scoop install deskverve">Scoop</button>
+          <button class="tab" data-cmd="irm https://merchanthasan2.github.io/AudoChocolatey/install.ps1 | iex">PowerShell</button>
+        </div>
+        <div class="cmdrow">
+          <span id="pkgcmd">winget install DeskVerve.Utility</span>
+          <button class="copy" id="copybtn">Copy</button>
+        </div>
+      </div>
+    </div>
+    <div class="brand-card">
+      <img src="images/desk-verve-lockup.png" alt="DeskVerve by Quantum Step">
+      <div class="mono">WinUI 3 · .NET 10 Self-Contained · Built-in Self-Updater</div>
+    </div>
+  </section>
+
+  <section id="channels" class="grid">
+    <div class="card">
+      <h3>GitHub Releases (EXE &amp; ZIP)</h3>
+      <p>Official signed/hashed Inno Setup installer (<code>DeskVerve-Setup-3.1.0-x64.exe</code>) and self-contained portable archive.</p>
+      <div class="mono">github.com/merchanthasan2/AudoChocolatey</div>
+    </div>
+    <div class="card">
+      <h3>WinGet (Windows Package Manager)</h3>
+      <p>Manifests following Microsoft winget 1.10.0 schema under <code>DeskVerve.Utility</code> (moniker <code>deskverve</code>).</p>
+      <div class="mono">winget install DeskVerve.Utility</div>
+    </div>
+    <div class="card">
+      <h3>Chocolatey &amp; Scoop</h3>
+      <p>First-class Chocolatey <code>deskverve.3.1.0.nupkg</code> package and Quantum Step Scoop bucket manifest.</p>
+      <div class="mono">choco install deskverve · scoop install deskverve</div>
+    </div>
+    <div class="card">
+      <h3>Microsoft Store / MSIX</h3>
+      <p>Store-ready <code>DeskVerve-3.1.0.msixbundle</code> built with Windows SDK BuildTools for Partner Center distribution.</p>
+      <div class="mono">Identity: QuantumStep.DeskVerve</div>
+    </div>
+  </section>
+
+  <section class="card sister">
+    <div class="sister-left">
+      <img src="images/netspeedboss-icon.png" alt="NetSpeed Boss icon">
+      <div>
+        <strong>Also by Quantum Step: NetSpeed Boss v1.4.1</strong>
+        <div style="font-size:14px;color:var(--muted);">Live Windows taskbar speed meter, Bufferbloat Doctor, per-app Firewall &amp; Gaming HUD.</div>
+      </div>
+    </div>
+    <a class="btn btn-secondary" href="https://merchanthasan2.github.io/NetSpeedBoss/">Explore NetSpeed Boss</a>
+  </section>
+</main>
+
+<footer class="wrap">
+  © 2026 Quantum Step · MIT License · Local-first inventory &amp; hardware telemetry.
+</footer>
+
+<script>
+document.getElementById('pkgtabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pkgcmd').textContent = btn.dataset.cmd;
+});
+document.getElementById('copybtn').addEventListener('click', async () => {
+  const btn = document.getElementById('copybtn');
+  await navigator.clipboard.writeText(document.getElementById('pkgcmd').textContent);
+  btn.textContent = 'Copied!';
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+});
+</script>
+</body>
+</html>

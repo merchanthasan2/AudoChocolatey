@@ -15,7 +15,7 @@ namespace QuantumUpdater.Views.Controls;
 public sealed class AppCard : UserControl
 {
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
-    private static readonly SolidColorBrush TrackBrush = new(Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A));
+    private static readonly SolidColorBrush TrackBrush = Theme.Track;
 
     private readonly Border _frame;
     private readonly AppIcon _icon = new(48);
@@ -218,7 +218,9 @@ public sealed class AppCard : UserControl
             _bar.Visibility = Visibility.Visible;
             _progText.Visibility = Visibility.Visible;
             _action.Content = "Cancel";
-            _action.Background = Theme.CardHover;
+            _action.Background = Theme.Chip;
+            _action.Foreground = Theme.Text;
+            Chrome.StyleButton(_action, Theme.Chip, Theme.Text, Theme.CardHover, Theme.Stroke, Theme.StrokeStrong);
 
             if (queueAction.State == ActionState.Waiting)
             {
@@ -241,7 +243,9 @@ public sealed class AppCard : UserControl
             return;
         }
 
-        _action.Background = Theme.Accent;
+        _action.Background = Theme.PrimaryBg;
+        _action.Foreground = Theme.PrimaryFg;
+        Chrome.StyleButton(_action, Theme.PrimaryBg, Theme.PrimaryFg, new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x33, 0x2B, 0x23)), Theme.PrimaryBg);
         switch (item.State)
         {
             case MarketplaceItemState.Installed:

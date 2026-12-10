@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.Management.Deployment;
 
 namespace QuantumUpdater.Services.Winget;
@@ -16,13 +15,9 @@ public sealed class WingetReader : IDisposable
     internal sealed record ActionLookup(PackageManager Manager, CatalogPackage Package);
 
     private static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan ListCallLimit = TimeSpan.FromSeconds(35);
     private static readonly TimeSpan CancelGrace = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan CacheLimit = TimeSpan.FromMinutes(30);
-
-    // Same rule as MarketplaceService.SearchQueryPattern. Copied, not moved.
-    private static readonly Regex SearchTextPattern = new(
-        @"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}$",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // One gate for all COM work.
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -33,10 +28,18 @@ public sealed class WingetReader : IDisposable
     private PackageManager? _manager;
     private PackageCatalog? _composite;
     private DateTime _compositeAt;
+    private volatile bool _compositeInvalidated;
+    private bool _compositeFallbackOnly;
     private PackageCatalog? _remote;
     private DateTime _remoteAt;
     private CancellationTokenSource? _searchCts;
     private bool _disposed;
+
+    /// <summary>Forces the next local/composite COM query to reconnect and read live installed state.</summary>
+    public void InvalidateLocalCatalog()
+    {
+        _compositeInvalidated = true;
+    }
 
     /// <summary>Lists installed apps with update data. One FindPackages call.</summary>
     public async Task<IReadOnlyList<CatalogApp>> ListInstalledAsync(CancellationToken cancellationToken)
@@ -46,8 +49,20 @@ public sealed class WingetReader : IDisposable
         return await RunAsync(async token =>
         {
             var catalog = await GetCompositeAsync(token).ConfigureAwait(false);
-            var result = await FindAsync(composite: true, catalog, new FindPackagesOptions(), "list", token).ConfigureAwait(false);
-            return await Task.Run(() => MapMatches(result.Matches, includeAvailableVersion: true), token).ConfigureAwait(false);
+            try
+            {
+                var result = await FindAsync(composite: true, catalog, new FindPackagesOptions(), "list", token, ListCallLimit).ConfigureAwait(false);
+                return await Task.Run(() => MapMatches(result.Matches, includeAvailableVersion: true), token).ConfigureAwait(false);
+            }
+            catch (WingetReaderException) when (!_compositeFallbackOnly)
+            {
+                // Multi-source composite can fail when an optional source (e.g. msstore) errors; retry with OpenWindowsCatalog only.
+                _compositeFallbackOnly = true;
+                _composite = null;
+                var openOnly = await GetCompositeAsync(token).ConfigureAwait(false);
+                var result = await FindAsync(composite: true, openOnly, new FindPackagesOptions(), "list", token, ListCallLimit).ConfigureAwait(false);
+                return await Task.Run(() => MapMatches(result.Matches, includeAvailableVersion: true), token).ConfigureAwait(false);
+            }
         }, linked.Token).ConfigureAwait(false);
     }
 
@@ -56,7 +71,7 @@ public sealed class WingetReader : IDisposable
     {
         ThrowIfDisposed();
         var query = (text ?? string.Empty).Trim();
-        if (!SearchTextPattern.IsMatch(query))
+        if (!PackageId.IsValidSearchQuery(query))
         {
             throw new ArgumentException("Search text is not allowed.", nameof(text));
         }
@@ -94,7 +109,7 @@ public sealed class WingetReader : IDisposable
     {
         ThrowIfDisposed();
         var value = (tag ?? string.Empty).Trim();
-        if (!SearchTextPattern.IsMatch(value))
+        if (!PackageId.IsValidSearchQuery(value))
         {
             throw new ArgumentException("Tag is not allowed.", nameof(tag));
         }
@@ -216,19 +231,53 @@ public sealed class WingetReader : IDisposable
 
     private async Task<PackageCatalog> GetCompositeAsync(CancellationToken token)
     {
-        if (_composite is not null && DateTime.UtcNow - _compositeAt < CacheLimit)
+        if (!_compositeInvalidated && _composite is not null && DateTime.UtcNow - _compositeAt < CacheLimit)
         {
             return _composite;
         }
 
+        _compositeInvalidated = false;
         _composite = null;
         var reference = await Task.Run(() =>
         {
             var manager = EnsureManager();
+            var options = new CreateCompositePackageCatalogOptions
+            {
+                CompositeSearchBehavior = CompositeSearchBehavior.LocalCatalogs,
+            };
+
+            if (!_compositeFallbackOnly)
+            {
+                try
+                {
+                    var catalogs = manager.GetPackageCatalogs();
+                    if (catalogs is not null && catalogs.Count > 0)
+                    {
+                        var added = 0;
+                        for (var i = 0; i < catalogs.Count; i++)
+                        {
+                            var cat = catalogs[i];
+                            if (cat is not null && !cat.Info.Explicit)
+                            {
+                                options.Catalogs.Add(cat);
+                                added++;
+                            }
+                        }
+
+                        if (added > 0)
+                        {
+                            return manager.CreateCompositePackageCatalog(options);
+                        }
+                    }
+                }
+                catch
+                {
+                    // Fall back to OpenWindowsCatalog below.
+                }
+            }
+
             var remoteRef = manager.GetPredefinedPackageCatalog(PredefinedPackageCatalog.OpenWindowsCatalog);
-            var options = new CreateCompositePackageCatalogOptions();
             options.Catalogs.Add(remoteRef);
-            options.CompositeSearchBehavior = CompositeSearchBehavior.LocalCatalogs;
             return manager.CreateCompositePackageCatalog(options);
         }, token).ConfigureAwait(false);
 
@@ -309,19 +358,45 @@ public sealed class WingetReader : IDisposable
     }
 
     // Cancels the COM call itself after CallLimit, so winget stops the work (W20).
-    // The extra wait is a backstop for a call that ignores the cancel.
-    private static async Task<T> WithLimitAsync<T>(Func<CancellationToken, Task<T>> start, CancellationToken token)
+    // W9: observes faults if the underlying COM task is left behind after WaitAsync expires.
+    private static async Task<T> WithLimitAsync<T>(Func<CancellationToken, Task<T>> start, CancellationToken token, TimeSpan? timeout = null)
     {
+        var limitSpan = timeout ?? CallLimit;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-        limit.CancelAfter(CallLimit);
+        limit.CancelAfter(limitSpan);
+        Task<T> pending = start(limit.Token);
         try
         {
-            return await start(limit.Token).WaitAsync(CallLimit + CancelGrace, token).ConfigureAwait(false);
+            return await pending.WaitAsync(limitSpan + CancelGrace, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException ex) when (!token.IsCancellationRequested)
         {
+            ObserveAbandonedComTask(pending);
             throw new TimeoutException("The COM call did not finish in time.", ex);
         }
+        catch
+        {
+            ObserveAbandonedComTask(pending);
+            throw;
+        }
+    }
+
+    private static void ObserveAbandonedComTask(Task pending)
+    {
+        if (pending.IsCompleted)
+        {
+            if (pending.IsFaulted && pending.Exception is { } doneEx)
+            {
+                CrashLog.Write("WinGet: COM call faulted", doneEx);
+            }
+            return;
+        }
+
+        _ = pending.ContinueWith(
+            static t => CrashLog.Write("WinGet: abandoned COM call faulted", t.Exception),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     // A failed or timed out find clears the catalog, so the next call connects again.
@@ -330,11 +405,12 @@ public sealed class WingetReader : IDisposable
         PackageCatalog catalog,
         FindPackagesOptions options,
         string operation,
-        CancellationToken token)
+        CancellationToken token,
+        TimeSpan? timeout = null)
     {
         try
         {
-            FindPackagesResult result = await WithLimitAsync(t => catalog.FindPackagesAsync(options).AsTask(t), token).ConfigureAwait(false);
+            FindPackagesResult result = await WithLimitAsync(t => catalog.FindPackagesAsync(options).AsTask(t), token, timeout).ConfigureAwait(false);
             if (result.Status != FindPackagesResultStatus.Ok)
             {
                 throw new WingetReaderException($"The {operation} failed: {result.Status}");
@@ -447,7 +523,7 @@ public sealed class WingetReader : IDisposable
 
         return new CatalogApp(
             LocalId: package.Id ?? string.Empty,
-            CatalogId: includeAvailableVersion ? (available is null ? null : package.Id) : package.Id,
+            CatalogId: PackageId.IsCatalogId(package.Id) ? package.Id : null,
             Name: package.Name ?? string.Empty,
             Publisher: installed?.Publisher ?? available?.Publisher,
             InstalledVersion: installed?.Version,
@@ -523,7 +599,7 @@ public sealed class WingetReader : IDisposable
         }
         catch (TimeoutException ex)
         {
-            throw new WingetReaderException("WinGet COM read did not finish in 15 seconds.", ex);
+            throw new WingetReaderException("WinGet COM read timed out.", ex);
         }
         catch (WingetReaderException)
         {

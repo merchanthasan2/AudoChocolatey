@@ -130,27 +130,41 @@ public sealed class IconScanJob : IScanJob
             }
         }
 
-        foreach (var pick in popular)
+        using var gate = new SemaphoreSlim(4, 4);
+        var tasks = popular.Select(async pick =>
         {
-            if (budget.IsCancellationRequested) break;
+            if (budget.IsCancellationRequested) return;
+            await gate.WaitAsync(budget.Token).ConfigureAwait(false);
             try
             {
                 if (_icons.TryGetCachedPath("catalog:" + pick.CatalogId) is not null
-                    || await _icons.ResolveCatalogAsync(pick.CatalogId, budget.Token).ConfigureAwait(false) is not null)
+                    || await _icons.ResolveCatalogAsync(pick.CatalogId, pick.Homepage, budget.Token).ConfigureAwait(false) is not null)
                 {
-                    original++;
+                    Interlocked.Increment(ref original);
                 }
             }
             catch
             {
                 // Keep scanning.
             }
-
-            done++;
-            if (done % 4 == 0 || done == total)
+            finally
             {
-                progress.Report(new ScanProgress(0, 0, done, total));
+                gate.Release();
+                int current = Interlocked.Increment(ref done);
+                if (current % 4 == 0 || current == total)
+                {
+                    progress.Report(new ScanProgress(0, 0, current, total));
+                }
             }
+        });
+
+        try
+        {
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Budget reached cleanly.
         }
 
         int fallbacks = Math.Max(0, done - original);

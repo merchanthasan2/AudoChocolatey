@@ -16,7 +16,7 @@ namespace QuantumUpdater.Views;
 /// </summary>
 public sealed class GettingReadyPage : UserControl
 {
-    private static readonly SolidColorBrush TrackBrush = new(Windows.UI.Color.FromArgb(255, 0x3A, 0x3A, 0x3A));
+    private static readonly SolidColorBrush TrackBrush = Theme.Track;
 
     private readonly AppServices _services;
     private readonly ScanOrchestrator _orchestrator;
@@ -64,7 +64,7 @@ public sealed class GettingReadyPage : UserControl
 
         _heading = Chrome.Title("Getting your PC ready");
         _lead = Chrome.Line("DeskVerve checks your apps, updates, icons, and drives before you start.");
-        panel.Children.Add(_heading);
+        panel.Children.Add(Chrome.WrapWithAccentBar(_heading));
         panel.Children.Add(_lead);
 
         // Overall progress card

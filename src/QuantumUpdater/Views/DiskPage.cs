@@ -34,7 +34,7 @@ public sealed class DiskPage : UserControl
 
         // 1. Header
         var header = new StackPanel { Spacing = 4 };
-        header.Children.Add(Chrome.Title("Disk & Storage"));
+        header.Children.Add(Chrome.PageTitle("Disk & Storage"));
         header.Children.Add(Chrome.Caption("Monitor drive space and health, review large files, and remove storage clutter safely."));
         _mainStack.Children.Add(header);
 
@@ -97,11 +97,7 @@ public sealed class DiskPage : UserControl
         };
         filterBar.Children.Add(_sizeBox);
 
-        _scanBtn = new Button
-        {
-            Content = "Scan Large Files",
-            Style = (Style)Application.Current.Resources["AccentButtonStyle"],
-        };
+        _scanBtn = Chrome.Action("Scan Large Files");
         _scanBtn.Click += async (_, _) => await RunScanAsync();
         filterBar.Children.Add(_scanBtn);
 
@@ -331,12 +327,9 @@ public sealed class DiskPage : UserControl
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
 
-        var recycleBtn = new Button
-        {
-            Content = "Recycle",
-            FontSize = 12,
-            Padding = new Thickness(10, 4, 10, 4),
-        };
+        var recycleBtn = Chrome.SecondaryButton("Recycle");
+        recycleBtn.FontSize = 12;
+        recycleBtn.Padding = new Thickness(12, 5, 12, 5);
         recycleBtn.Click += (_, _) =>
         {
             if (_services.Disk.SendToRecycleBin(file.Path))
@@ -348,13 +341,9 @@ public sealed class DiskPage : UserControl
         };
         actions.Children.Add(recycleBtn);
 
-        var deleteBtn = new Button
-        {
-            Content = "Delete",
-            FontSize = 12,
-            Foreground = Theme.CriticalText,
-            Padding = new Thickness(10, 4, 10, 4),
-        };
+        var deleteBtn = Chrome.DangerButton("Delete");
+        deleteBtn.FontSize = 12;
+        deleteBtn.Padding = new Thickness(12, 5, 12, 5);
         deleteBtn.Click += async (_, _) =>
         {
             // ADR 048: delete permanently needs an extra confirmation
@@ -365,6 +354,7 @@ public sealed class DiskPage : UserControl
                 PrimaryButtonText = "Delete Permanently",
                 CloseButtonText = "Cancel",
                 DefaultButton = ContentDialogButton.Close,
+                RequestedTheme = ElementTheme.Light,
                 XamlRoot = XamlRoot,
             };
 

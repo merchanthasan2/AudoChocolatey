@@ -82,6 +82,9 @@ public static class WingetErrorText
         // APPINSTALLER_CLI_ERROR_PACKAGE_IS_PINNED
         [0x8A150068] = new ErrorText("This app is set to stay on its current version.", "Remove the hold, then try again."),
 
+        // APPINSTALLER_CLI_ERROR_INSTALLER_PROHIBITS_ELEVATION
+        [0x8A150056] = new ErrorText("This app installer cannot run as administrator.", "DeskVerve can retry without elevation, or run the installer as your normal Windows account."),
+
         // APPINSTALLER_CLI_ERROR_INSTALL_INVALID_PARAMETER
         [0x8A150112] = new ErrorText("The installer stopped with an error.", "Try again. If it fails again, update the app from its website."),
 

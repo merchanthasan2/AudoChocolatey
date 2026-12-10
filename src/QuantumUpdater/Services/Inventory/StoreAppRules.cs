@@ -41,6 +41,61 @@ public static class StoreAppRules
 {
     private const string SettingsPackageName = "Microsoft.Windows.Settings";
 
+    private static readonly string[] ProtectedPackageExactNames =
+    {
+        "Microsoft.DesktopAppInstaller",
+        "Microsoft.SecHealthUI",
+        "Microsoft.WindowsStore",
+        "Microsoft.StorePurchaseApp",
+        "Microsoft.XboxIdentityProvider",
+        "Microsoft.WidgetsPlatformRuntime",
+        "Microsoft.Winget.Source",
+        "Microsoft.Winget.Fonts.Source",
+        "Microsoft.AAD.BrokerPlugin",
+        "Microsoft.AccountsControl",
+        "Microsoft.Windows.Apprep.ChxApp",
+        "Microsoft.Windows.CloudExperienceHost",
+        "Microsoft.Windows.ContentDeliveryManager",
+        "Microsoft.Windows.ShellExperienceHost",
+    };
+
+    private static readonly string[] ProtectedPackagePrefixes =
+    {
+        "MicrosoftCorporationII.WinAppRuntime.",
+        "WindowsAppRuntime.",
+        "Microsoft.UI.Xaml.",
+        "Microsoft.VCLibs.",
+        "Microsoft.NET.Native.",
+        "MicrosoftWindows.",
+    };
+
+    /// <summary>True when a Store/MSIX package is non-removable Windows infrastructure.</summary>
+    internal static bool IsProtectedComponent(string? idName)
+    {
+        if (string.IsNullOrWhiteSpace(idName))
+        {
+            return false;
+        }
+
+        foreach (var exact in ProtectedPackageExactNames)
+        {
+            if (string.Equals(idName, exact, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        foreach (var prefix in ProtectedPackagePrefixes)
+        {
+            if (idName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>True when the package is a framework, a resource, a bundle, a system part or Windows Settings.</summary>
     internal static bool IsSkipped(StorePackageFlags flags)
     {
@@ -76,6 +131,8 @@ public static class StoreAppRules
             ? AppSource.MicrosoftStore
             : AppSource.InstalledDirectly;
 
+        bool isProtected = IsProtectedComponent(fields.Flags.IdName);
+
         return new AppEntry(
             Key: "msix:" + fields.FamilyName,
             Name: name,
@@ -86,8 +143,8 @@ public static class StoreAppRules
             RegistryRef: null,
             StoreFullName: fields.FullName,
             Match: MatchKind.None,
-            Route: UninstallRoute.Store,
-            IsProtected: false,
+            Route: isProtected ? UninstallRoute.None : UninstallRoute.Store,
+            IsProtected: isProtected,
             SizeBytes: null,
             InstallDate: fields.InstallDate,
             UpdateVersion: null,

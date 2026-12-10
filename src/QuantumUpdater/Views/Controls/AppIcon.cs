@@ -87,5 +87,6 @@ public sealed class AppIcon : Grid
 
         _image.Source = image;
         _imageHost.Visibility = Visibility.Visible;
+        _tileHost.Visibility = Visibility.Collapsed;
     }
 }

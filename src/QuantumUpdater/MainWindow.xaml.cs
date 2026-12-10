@@ -7,9 +7,11 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using QuantumUpdater.Services;
+using QuantumUpdater.Tray;
 using QuantumUpdater.Views;
 using QuantumUpdater.Views.Controls;
 using Windows.System;
+using WinRT.Interop;
 
 namespace QuantumUpdater;
 
@@ -21,12 +23,13 @@ namespace QuantumUpdater;
 public sealed class MainWindow : Window
 {
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
-    private static readonly SolidColorBrush LockedTextBrush = new(Windows.UI.Color.FromArgb(255, 0x6E, 0x6E, 0x6E));
+    private static readonly SolidColorBrush LockedTextBrush = new(Windows.UI.Color.FromArgb(255, 0x9E, 0x91, 0x7F));
 
     private readonly AppServices _services;
     private readonly StackPanel _nav = new() { Spacing = 2, Margin = new Thickness(8) };
     private readonly Grid _host = new() { Padding = new Thickness(32, 24, 32, 24) };
     private readonly ActivityBar _activityBar;
+    private readonly TaskbarProgress _taskbarProgress;
     private readonly Dictionary<string, NavEntry> _navItems = new(StringComparer.Ordinal);
     private readonly StackPanel _accountFooter = new() { Spacing = 4, Padding = new Thickness(12) };
     private readonly TextBlock _lockHint;
@@ -37,6 +40,12 @@ public sealed class MainWindow : Window
     private bool _readyAdvanced;
     private bool _signInPending;
     private bool _allowClose;
+
+    internal AppServices Services => _services;
+
+    public bool MinimizeToTrayOnClose { get; set; }
+
+    public event Action<int>? PendingCountChanged;
 
     private sealed record NavEntry(Button Button, Border AccentMark, TextBlock Label, Border? BadgeHost, TextBlock? BadgeText, FontIcon LockIcon);
 
@@ -74,19 +83,82 @@ public sealed class MainWindow : Window
         });
         titleBar.Children.Add(titleContent);
 
+        // Sidebar brand header matching Full Warm Cream design
+        var brandHeader = new Grid
+        {
+            ColumnSpacing = 10,
+            Margin = new Thickness(12, 8, 12, 10),
+            Padding = new Thickness(0, 0, 0, 12),
+        };
+        brandHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        brandHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var sidebarLogo = BrandAssets.Emblem(28);
+        sidebarLogo.VerticalAlignment = VerticalAlignment.Center;
+        AutomationProperties.SetAccessibilityView(sidebarLogo, AccessibilityView.Raw);
+        Grid.SetColumn(sidebarLogo, 0);
+        brandHeader.Children.Add(sidebarLogo);
+
+        var brandTextStack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+        brandTextStack.Children.Add(new TextBlock
+        {
+            Text = "DeskVerve",
+            Foreground = Theme.Text,
+            FontFamily = Chrome.Font,
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+        });
+        brandTextStack.Children.Add(Chrome.Caption("by Quantum Step"));
+        Grid.SetColumn(brandTextStack, 1);
+        brandHeader.Children.Add(brandTextStack);
+        _nav.Children.Add(brandHeader);
+        _nav.Children.Add(new Border
+        {
+            Height = 1,
+            Background = Theme.Stroke,
+            Margin = new Thickness(8, 0, 8, 8),
+        });
+
         // Sidebar nav items (Getting ready is not in the sidebar per 46.7.9)
         var defs = new (string Name, string Glyph, bool HasBadge)[]
         {
             ("Updates & Health", "\uE895", true),
             ("App Marketplace", "\uE719", false),
             ("Installed", "\uE71D", false),
+            ("NetSpeed Boss", "\uE945", false),
             ("Disk & Storage", "\uEDA2", false),
             ("System Cleanup", "\uE74D", false),
-            ("About This PC", "\uE7F4", false),
+            ("System Info", "\uE950", false),
+            ("Settings & About", "\uE713", false),
         };
 
         foreach (var (name, glyph, hasBadge) in defs)
         {
+            if (name == "NetSpeed Boss")
+            {
+                _nav.Children.Add(new TextBlock
+                {
+                    Text = "QUANTUM STEP",
+                    Foreground = Theme.TextSecondary,
+                    FontFamily = Chrome.Font,
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(12, 10, 12, 4),
+                });
+            }
+            else if (name == "Disk & Storage")
+            {
+                _nav.Children.Add(new TextBlock
+                {
+                    Text = "SYSTEM",
+                    Foreground = Theme.TextSecondary,
+                    FontFamily = Chrome.Font,
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(12, 10, 12, 4),
+                });
+            }
+
             var entry = CreateNavItem(name, glyph, hasBadge);
             _navItems[name] = entry;
             _nav.Children.Add(entry.Button);
@@ -149,7 +221,11 @@ public sealed class MainWindow : Window
         Grid.SetColumn(mainColumn, 1);
         body.Children.Add(mainColumn);
 
-        var root = new Grid { Background = Theme.Canvas };
+        var root = new Grid
+        {
+            Background = Theme.Canvas,
+            RequestedTheme = ElementTheme.Light,
+        };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.Children.Add(titleBar);
@@ -161,9 +237,16 @@ public sealed class MainWindow : Window
 
         // D2: SetTitleBar only after Content is set and titleBar is in the visual tree.
         SetTitleBar(titleBar);
+        ConfigureWarmCreamTitleBar();
 
-        // Hold bar tracking (W18)
-        _services.Queue.Changed += _ => _activityBar.SetHold(_services.Queue.IsHeld, _services.Queue.HeldBy?.Message);
+        // Hold bar + taskbar progress tracking (W18, 49.3)
+        _taskbarProgress = new TaskbarProgress(WindowNative.GetWindowHandle(this));
+        _services.Queue.Changed += _ =>
+        {
+            _activityBar.SetHold(_services.Queue.IsHeld, _services.Queue.HeldBy?.Message);
+            _taskbarProgress.Apply(TaskbarProgressRules.Compute(_services.Queue.CurrentBatch, _services.Queue.IsHeld));
+        };
+        Closed += (_, _) => _taskbarProgress.Dispose();
 
         // Update badge tracking (46.7.82)
         _services.Updates.Changed += RefreshUpdateBadge;
@@ -173,7 +256,16 @@ public sealed class MainWindow : Window
         AppWindow.Closing += OnWindowClosing;
 
         SetSidebarLocked(true);
-        Show("Getting ready");
+        if (!_services.UserAgreement.IsAccepted())
+        {
+            _lockHint.Text = "Accept the User Agreement to continue.";
+            Show("User Agreement");
+        }
+        else
+        {
+            ApplyDefaultStartupOnBackgroundThread();
+            Show("Getting ready");
+        }
         RefreshAccountFooter();
 
         _services.Account.SessionRejected += () => dispatcher.TryEnqueue(OnSessionRejected);
@@ -218,7 +310,7 @@ public sealed class MainWindow : Window
             badgeText = new TextBlock
             {
                 Text = "0",
-                Foreground = Theme.Text,
+                Foreground = Theme.OnAccent,
                 FontFamily = Chrome.Font,
                 FontSize = Theme.CaptionSize,
                 FontWeight = FontWeights.SemiBold,
@@ -266,14 +358,16 @@ public sealed class MainWindow : Window
         var button = new Button
         {
             Content = row,
-            Height = 40,
+            Height = 38,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Background = Theme.Sidebar,
+            Foreground = Theme.Text,
             BorderThickness = new Thickness(0),
             CornerRadius = Theme.RadiusSmall,
             Padding = new Thickness(12, 0, 12, 0),
         };
+        Chrome.StyleButton(button, Theme.Sidebar, Theme.Text, Theme.CardHover, Theme.Card);
         var captured = name;
         button.Click += (_, _) =>
         {
@@ -307,6 +401,7 @@ public sealed class MainWindow : Window
         }
 
         int count = _services.Updates.PendingCount;
+        PendingCountChanged?.Invoke(count);
         if (_sidebarLocked || count <= 0)
         {
             entry.BadgeHost.Visibility = Visibility.Collapsed;
@@ -337,7 +432,7 @@ public sealed class MainWindow : Window
             return;
         }
 
-        if (_current == "Getting ready" && !_readyAdvanced)
+        if ((_current == "Getting ready" && !_readyAdvanced) || _current == "User Agreement")
         {
             _signInPending = true;
             return;
@@ -420,13 +515,36 @@ public sealed class MainWindow : Window
             "Updates & Health" => new UpdatesPage(_services),
             "App Marketplace" => new MarketplacePage(_services),
             "Installed" => new InstalledPage(_services),
+            "NetSpeed Boss" => new NetSpeedBossPage(_services),
             "Disk & Storage" => new DiskPage(_services),
             "System Cleanup" => new CleanupPage(_services),
-            "About This PC" => new AboutPage(_services),
+            "System Info" => new SystemInfoPage(_services),
+            "Settings & About" => new AboutPage(_services),
+            "User Agreement" => AgreementPage(),
             _ => ReadyPage(),
         };
         _currentPage = page;
         _host.Children.Add(page);
+    }
+
+    private void ConfigureWarmCreamTitleBar()
+    {
+        try
+        {
+            var tb = AppWindow.TitleBar;
+            tb.ButtonBackgroundColor = Windows.UI.Color.FromArgb(0, 0xEB, 0xE3, 0xD4);
+            tb.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 0x1C, 0x18, 0x14);
+            tb.ButtonInactiveBackgroundColor = Windows.UI.Color.FromArgb(0, 0xEB, 0xE3, 0xD4);
+            tb.ButtonInactiveForegroundColor = Windows.UI.Color.FromArgb(255, 0x6E, 0x64, 0x58);
+            tb.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(255, 0xDD, 0xD0, 0xBA);
+            tb.ButtonHoverForegroundColor = Windows.UI.Color.FromArgb(255, 0x1C, 0x18, 0x14);
+            tb.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(255, 0xCD, 0xBC, 0xA0);
+            tb.ButtonPressedForegroundColor = Windows.UI.Color.FromArgb(255, 0x1C, 0x18, 0x14);
+        }
+        catch
+        {
+            // Ignore caption button styling failure on older Windows builds.
+        }
     }
 
     private void UpdateNavSelection(string activeName)
@@ -434,9 +552,43 @@ public sealed class MainWindow : Window
         foreach (var pair in _navItems)
         {
             bool active = string.Equals(pair.Key, activeName, StringComparison.Ordinal);
-            pair.Value.Button.Background = active ? Theme.CardHover : Theme.Sidebar;
+            var bg = active ? Theme.Card : Theme.Sidebar;
+            pair.Value.Button.Background = bg;
+            Chrome.StyleButton(pair.Value.Button, bg, Theme.Text, active ? Theme.Card : Theme.CardHover, Theme.Card);
+            pair.Value.Label.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             pair.Value.AccentMark.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
         }
+    }
+
+    private UserAgreementPage AgreementPage()
+    {
+        var page = new UserAgreementPage();
+        page.Accepted += () =>
+        {
+            _services.UserAgreement.Accept();
+            ApplyDefaultStartupOnBackgroundThread();
+            _lockHint.Text = "The menu opens when the scan is done.";
+            Show("Getting ready");
+        };
+        page.Declined += ForceExit;
+        return page;
+    }
+
+    private void ApplyDefaultStartupOnBackgroundThread()
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                StartupDefaults.EnsureDefaultStartWithWindows(
+                    _services.StartWithWindows,
+                    BackgroundMonitorSettingsStore.Default);
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("StartupDefault", ex);
+            }
+        });
     }
 
     private GettingReadyPage ReadyPage()
@@ -474,10 +626,46 @@ public sealed class MainWindow : Window
         return page;
     }
 
+    public void ShowFromTray()
+    {
+        AppWindow.Show();
+        Activate();
+    }
+
+    public void ForceExit()
+    {
+        _allowClose = true;
+        Close();
+    }
+
+    public async Task<bool> RequestExitAsync()
+    {
+        bool working = _services.Queue.CurrentBatch.Any(i => i.State == ActionState.Working);
+        if (working)
+        {
+            ShowFromTray();
+            var closeAnyway = await ConfirmActiveActionCloseAsync().ConfigureAwait(true);
+            if (!closeAnyway)
+            {
+                return false;
+            }
+        }
+
+        ForceExit();
+        return true;
+    }
+
     private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_allowClose)
         {
+            return;
+        }
+
+        if (MinimizeToTrayOnClose)
+        {
+            args.Cancel = true;
+            AppWindow.Hide();
             return;
         }
 
@@ -488,19 +676,22 @@ public sealed class MainWindow : Window
         }
 
         args.Cancel = true;
-        var closeAnyway = await ConfirmDialog.ShowAsync(_host.XamlRoot, new ConfirmRequest(
+        var closeAnyway = await ConfirmActiveActionCloseAsync().ConfigureAwait(true);
+        if (closeAnyway)
+        {
+            ForceExit();
+        }
+    }
+
+    private Task<bool> ConfirmActiveActionCloseAsync()
+    {
+        return ConfirmDialog.ShowAsync(_host.XamlRoot, new ConfirmRequest(
             Title: "An update is running. Close DeskVerve anyway?",
             Body: "Closing DeskVerve now will stop the active installation or update.",
             Apps: null,
             Note: "Recommended: keep DeskVerve open until the active task finishes.",
             MainButton: "Close anyway",
-            Danger: true)).ConfigureAwait(true);
-
-        if (closeAnyway)
-        {
-            _allowClose = true;
-            Close();
-        }
+            Danger: true));
     }
 
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
@@ -525,6 +716,7 @@ public sealed class MainWindow : Window
                 case UpdatesPage u: _ = u.RefreshAsync(); break;
                 case InstalledPage i: _ = i.RefreshAsync(); break;
                 case MarketplacePage m: _ = m.RefreshAsync(); break;
+                case SystemInfoPage s: _ = s.RefreshAsync(); break;
             }
             e.Handled = true;
         }

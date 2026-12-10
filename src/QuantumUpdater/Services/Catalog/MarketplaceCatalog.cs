@@ -52,7 +52,7 @@ public sealed record MarketplaceItem(
 /// </summary>
 public sealed class MarketplaceCatalog
 {
-    private const int DetailsSchema = 1;
+    private const int DetailsSchema = 2;
     private static readonly TimeSpan DetailsTtl = TimeSpan.FromDays(7);
 
     private readonly WingetReader _reader;
@@ -130,12 +130,16 @@ public sealed class MarketplaceCatalog
             return GetAllPicks();
         }
 
+        bool wildcardAll = trimmed == "*";
+        var effectiveQuery = wildcardAll ? "app" : trimmed;
+
         var merged = new Dictionary<string, MarketplaceItem>(StringComparer.OrdinalIgnoreCase);
 
         // 1. Curated picks matching locally give immediate coverage even if offline.
         foreach (var pick in _picks.Picks)
         {
-            if (pick.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+            if (wildcardAll
+                || pick.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
                 || pick.Id.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
                 || pick.Publisher.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
                 || pick.Summary.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
@@ -146,10 +150,10 @@ public sealed class MarketplaceCatalog
         }
 
         // 2. Run Winget COM, Winget CLI, Scoop, and Chocolatey searches in parallel.
-        var comTask = TryComSearchAsync(trimmed, cancellationToken);
-        var cliTask = _cli.SearchAsync(trimmed, cancellationToken);
-        var scoopTask = _scoop is not null ? _scoop.SearchAsync(trimmed, cancellationToken) : Task.FromResult<IReadOnlyList<ScoopPackage>>(Array.Empty<ScoopPackage>());
-        var chocoTask = _choco is not null ? _choco.SearchAsync(trimmed, cancellationToken) : Task.FromResult<IReadOnlyList<ChocoPackage>>(Array.Empty<ChocoPackage>());
+        var comTask = TryComSearchAsync(effectiveQuery, cancellationToken);
+        var cliTask = _cli.SearchAsync(effectiveQuery, cancellationToken);
+        var scoopTask = _scoop is not null ? _scoop.SearchAsync(effectiveQuery, cancellationToken) : Task.FromResult<IReadOnlyList<ScoopPackage>>(Array.Empty<ScoopPackage>());
+        var chocoTask = _choco is not null ? _choco.SearchAsync(effectiveQuery, cancellationToken) : Task.FromResult<IReadOnlyList<ChocoPackage>>(Array.Empty<ChocoPackage>());
         await Task.WhenAll(comTask, cliTask, scoopTask, chocoTask).ConfigureAwait(false);
 
         var comResults = await comTask.ConfigureAwait(false);
@@ -436,6 +440,10 @@ public sealed class MarketplaceCatalog
                     if (isUpdate)
                     {
                         _updates.MarkUpdated(item.CatalogId, item.UpdateVersion, DateTimeOffset.Now);
+                    }
+                    else
+                    {
+                        _ = _updates.RefreshAsync(cancellationToken: CancellationToken.None);
                     }
 
                     _ = _installed.RefreshAsync(cancellationToken: CancellationToken.None);

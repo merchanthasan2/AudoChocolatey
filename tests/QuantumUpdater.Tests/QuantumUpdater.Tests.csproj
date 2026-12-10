@@ -23,6 +23,7 @@
     <Compile Include="..\..\src\QuantumUpdater\Models\AppEntry.cs" Link="Linked\AppEntry.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\RegistryInventory.cs" Link="Linked\RegistryInventory.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\StoreAppRules.cs" Link="Linked\StoreAppRules.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\StoreRemovalRules.cs" Link="Linked\StoreRemovalRules.cs" />
     <Compile Include="..\..\src\QuantumUpdater\CrashLog.cs" Link="Linked\CrashLog.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Views\Controls\LetterTileRules.cs" Link="Linked\LetterTileRules.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Views\Controls\IconSlot.cs" Link="Linked\IconSlot.cs" />
@@ -36,13 +37,23 @@
     <Compile Include="..\..\src\QuantumUpdater\Services\SafeLocalFile.cs" Link="Linked\SafeLocalFile.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\MachineSummary.cs" Link="Linked\MachineSummary.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\StartWithWindowsService.cs" Link="Linked\StartWithWindowsService.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\BackgroundMonitorSettings.cs" Link="Linked\BackgroundMonitorSettings.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\BackgroundUpdateScheduler.cs" Link="Linked\BackgroundUpdateScheduler.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\UserAgreementStore.cs" Link="Linked\UserAgreementStore.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Models\AppVersion.cs" Link="Linked\AppVersion.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\UpdateService.cs" Link="Linked\UpdateService.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Tray\TaskbarProgressRules.cs" Link="Linked\TaskbarProgressRules.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Models\CatalogApp.cs" Link="Linked\CatalogApp.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Winget\ComProgressMap.cs" Link="Linked\ComProgressMap.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\UpdatesCatalog.cs" Link="Linked\UpdatesCatalog.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Updates\UpdateActions.cs" Link="Linked\UpdateActions.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\InstalledMerger.cs" Link="Linked\InstalledMerger.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\InstalledSearch.cs" Link="Linked\InstalledSearch.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\AppListExporter.cs" Link="Linked\AppListExporter.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Inventory\UninstallPlanner.cs" Link="Linked\UninstallPlanner.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\HardwareInfoService.cs" Link="Linked\HardwareInfoService.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Net\SafeIconFetcher.cs" Link="Linked\SafeIconFetcher.cs" />
+    <Compile Include="..\..\src\QuantumUpdater\Services\IconCodec.cs" Link="Linked\IconCodec.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Catalog\CatalogPicks.cs" Link="Linked\CatalogPicks.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Scoop\ScoopService.cs" Link="Linked\ScoopService.cs" />
     <Compile Include="..\..\src\QuantumUpdater\Services\Chocolatey\ChocolateyService.cs" Link="Linked\ChocolateyService.cs" />
