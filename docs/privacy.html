@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Statement · PatchMate · Quantum Step</title>
+<meta name="description" content="Privacy Statement for PatchMate (QuantumStep.PatchMate) by Quantum Step. Local-first Windows app updater, package manager, and hardware info utility.">
+<link rel="icon" href="images/patchmate-emblem-256.png">
+<style>
+  :root {
+    --cream: #faf6f0;
+    --sidebar: #f2ebe0;
+    --card: #ffffff;
+    --stroke: #e4dccf;
+    --text: #1c1814;
+    --muted: #6e6458;
+    --accent: #e06a1a;
+    --accent-dark: #b9500b;
+    --chip: #f9ebe1;
+    --mono: "Cascadia Mono", Consolas, monospace;
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--text); font: 16px/1.65 var(--sans); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--stroke); background: var(--sidebar); }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 18px; }
+  .brand img { width: 32px; height: 32px; border-radius: 7px; }
+  .navlinks { display: flex; align-items: center; gap: 18px; font-size: 14px; flex-wrap: wrap; }
+  .navlinks a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  .navlinks a:hover, .navlinks a.active { color: var(--text); }
+  main { padding: 40px 0 64px; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--accent-dark); font: 600 12px var(--mono); }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin: 14px 0 8px; }
+  .subtitle { color: var(--muted); font-size: 15px; margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--stroke); border-radius: 14px; padding: 24px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 19px; letter-spacing: -0.01em; border-left: 3px solid var(--accent); padding-left: 10px; }
+  .card p { margin: 0 0 12px; color: var(--text); }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .card ul { margin: 0 0 12px; padding-left: 20px; color: var(--text); }
+  .card li { margin-bottom: 6px; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--sidebar); padding: 2px 6px; border-radius: 6px; }
+  a { color: var(--accent-dark); }
+  footer { border-top: 1px solid var(--stroke); padding: 22px 0; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./">
+        <img src="images/patchmate-emblem-256.png" alt="PatchMate logo">
+        <span>PatchMate</span>
+      </a>
+      <div class="navlinks">
+        <a href="./">Home</a>
+        <a href="privacy.html" class="active">Privacy Policy</a>
+        <a href="https://github.com/merchanthasan2/AudoChocolatey/releases">Releases</a>
+        <a href="https://github.com/merchanthasan2/AudoChocolatey">GitHub</a>
+        <a href="https://quantumstep.in">Quantum Step</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <span class="pill">PatchMate · QuantumStep.PatchMate · Effective December 13, 2026</span>
+  <h1>PatchMate Privacy Statement</h1>
+  <p class="subtitle">Last updated: December 13, 2026 · Published by Quantum Step</p>
+
+  <section class="card">
+    <h2>1. Overview</h2>
+    <p>
+      Your privacy matters to us. PatchMate is a local-first Windows desktop application published by Quantum Step to inventory installed software, install and update Windows packages, remove programs cleanly, manage disk caches, and display local hardware specifications.
+    </p>
+    <p>
+      PatchMate works without requiring registration or sign-in. We do not embed third-party advertising SDKs, behavioral tracking pixels, telemetry brokers, or ad-targeting identifiers, and we do not sell or rent user data.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>2. Data Stored Locally on Your Device</h2>
+    <p>
+      To function quickly on your Windows PC, PatchMate stores configuration and operational state locally inside your Windows user profile under <code>%LOCALAPPDATA%\QuantumUpdater</code>:
+    </p>
+    <ul>
+      <li><strong>Preferences &amp; schedule:</strong> Startup settings, daily update check time, auto-update preferences, and first-run Software Agreement acceptance.</li>
+      <li><strong>Activity &amp; custom bundles:</strong> Local install/update/uninstall logs (<code>activity.json</code>) and any custom software package bundles you create (<code>bundles.json</code>).</li>
+      <li><strong>Cached icons &amp; catalog indexes:</strong> Downloaded application icons and package metadata caches used to speed up Marketplace and Installed Views.</li>
+      <li><strong>Optional local session token:</strong> If you choose to sign in, the session token is encrypted at rest on your Windows user account using Windows DPAPI (<code>session.json</code>).</li>
+    </ul>
+    <p>
+      Hardware specifications shown in the System Info tab (processor, motherboard/BIOS, memory modules, graphics adapter, storage drives, and uptime) are read locally from standard Windows APIs and Windows Registry/SMBIOS interfaces. When you are signed out, hardware specifications never leave your computer.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>3. Optional Account Sign-In</h2>
+    <p>
+      All core update, install, uninstall, disk cleanup, and system information features work without an account. If you explicitly choose to register or sign in using the optional account integration, PatchMate communicates with your configured local account portal service (<code>http://127.0.0.1:8787</code>) to provide device-linked bundle sync and personal activity history:
+    </p>
+    <ul>
+      <li>Email address and salted PBKDF2 password hash for authentication.</li>
+      <li>A randomly generated installation identifier (<code>InstallId</code>) and basic machine summary headline (computer name, OS label, CPU, RAM, and GPU model).</li>
+      <li>Saved custom app bundles and package install/update outcome counts.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>4. Outbound Network Requests</h2>
+    <p>
+      When you browse, check for updates, fetch icons, or install packages, PatchMate makes standard HTTPS requests strictly needed to fulfill those actions:
+    </p>
+    <ul>
+      <li><strong>Official package ecosystems &amp; tools:</strong> Windows Package Manager (<code>winget.exe</code> / <code>cdn.winget.microsoft.com</code>), Chocolatey Community Repository (<code>community.chocolatey.org</code>), Scoop local/Git buckets, and Microsoft Store links.</li>
+      <li><strong>Application icons &amp; releases:</strong> Public GitHub release endpoints (<code>api.github.com</code> / <code>github.com</code>), software publisher homepages, Google favicon lookup (<code>www.google.com/s2/favicons</code>), and DuckDuckGo icon lookup (<code>icons.duckduckgo.com</code>).</li>
+      <li><strong>PatchMate self-update checks:</strong> GitHub Releases for <code>merchanthasan2/AudoChocolatey</code> and <code>merchanthasan2/NetSpeedBoss</code>.</li>
+    </ul>
+    <p>
+      Standard HTTP request metadata (such as your IP address and User-Agent) is handled by those destination services solely to deliver the requested icon, package metadata, or installer file.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>5. How to Access, Control, and Delete Your Data</h2>
+    <ul>
+      <li><strong>Sign out or revoke startup tasks:</strong> You can sign out, disable Start with Windows, or turn off background update checks at any time in <strong>Settings &amp; About</strong>.</li>
+      <li><strong>Delete local app data:</strong> Close PatchMate and delete <code>%LOCALAPPDATA%\QuantumUpdater</code> (or uninstall PatchMate from Windows Settings) to remove all cached icons, logs, preferences, and saved local tokens.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>6. Children's Privacy &amp; Policy Updates</h2>
+    <p>
+      PatchMate is a general utility application and does not knowingly collect personal information from children under 13. We may update this Privacy Statement as features evolve; any update will be published on this page and reflected in the app's <strong>Settings &amp; About</strong> section with a revised effective date.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>7. Contact Information</h2>
+    <p>
+      If you have questions about this Privacy Statement or PatchMate's data practices, contact Quantum Step:
+    </p>
+    <ul>
+      <li>Email: <a href="mailto:merchanthasan2@gmail.com">merchanthasan2@gmail.com</a></li>
+      <li>Source &amp; Issue Tracker: <a href="https://github.com/merchanthasan2/AudoChocolatey/issues">github.com/merchanthasan2/AudoChocolatey/issues</a></li>
+      <li>Publisher Website: <a href="https://quantumstep.in">quantumstep.in</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  © 2026 Quantum Step · <a href="./">PatchMate Home</a> · <a href="privacy.html">Privacy Policy</a> · MIT License
+</footer>
+</body>
+</html>
